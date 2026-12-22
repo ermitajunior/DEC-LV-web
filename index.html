@@ -285,7 +285,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     if (!adm()) return negado("adicionar atividades");
     fechar(true); $("busca").value = "";
     if (situacao !== "pend") situacao = "pend";
-    var r = { id: Date.now() * 1000 + Math.floor(Math.random() * 1000), done: false, date: hojeISO(), eq: "", alm: $("fAlm").value, reinc: 0, tipo: "Outros", equipe: eqPadrao(), acao: ACAO, coord: "", obs: "", fotos: [] };
+    var eu = chama("usuario");
+    var r = { criadoPor: eu ? eu.nome + " (" + eu.mat + ")" : "", criadoEm: new Date().toISOString(), id: Date.now() * 1000 + Math.floor(Math.random() * 1000), done: false, date: hojeISO(), eq: "", alm: $("fAlm").value, reinc: 0, tipo: "Outros", equipe: eqPadrao(), acao: ACAO, coord: "", obs: "", fotos: [] };
     state.rows.push(r); salvar(r); abrir(r.id, "Equipamento");
   }
   function vazia(r) { return !String(r.eq).trim() && !String(r.coord).trim() && !String(r.obs).trim() && !r.fotos.length; }
@@ -437,6 +438,9 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
       });
     }
     fotos(); mostraDica();
+    var cri = "Criado por: " + (r.criadoPor || "não registrado (atividade anterior ao app)");
+    if (r.criadoEm) { var dc = new Date(r.criadoEm); cri += " em " + P.dataHora(dc); }
+    ed.append(h("div", { class: "w6 dica", style: "margin-top:-4px" }, cri));
     ed.append(h("div", { class: "w6 fim" }, h("button", { type: "button", onclick: function () { fechar(); } }, "Fechar"),
       r.done && h("button", { type: "button", class: "zap", onclick: function () { fechamento(r.id); } }, "Enviar no WhatsApp"),
       h("button", { type: "button", class: chama("temServico", r.id) ? null : "so-adm", onclick: function () { chama("servicoDaLinha", r.id); } }, chama("temServico", r.id) ? "Abrir serviço no mapa" : "Criar serviço no mapa"),
@@ -1795,7 +1799,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('24')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('25')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
@@ -1925,7 +1929,7 @@ function casar(){let c,m;try{c=cron();if(c.pronto()&&!casar.ok){casar.ok=1;confe
   const d=s.st=='Concluído';if(d!==!!r.done){const a=s.up||0,b=r.up||0,f=a==b?true:a>b?d:!!r.done;r.done=f;s.st=f?'Concluído':d?'Em execução':s.st;n++}}
  if(n){c.save();c.atualizar();m.gravaLeve();m.render();empurrar()}}
 function servicoSalvo(s,velho){const c=cron(),novo=mapa().linhaDoServico(s);let r=s.cr!=null&&linha(s.cr);
- if(!r){s.cr='s'+s.id;c.incluir({id:s.cr,done:s.st=='Concluído',...novo});r=linha(s.cr)}
+ if(!r){s.cr='s'+s.id;const eu=usuario();c.incluir({id:s.cr,done:s.st=='Concluído',criadoPor:eu?eu.nome+' ('+eu.mat+')':'',criadoEm:new Date().toISOString(),...novo});r=linha(s.cr)}
  else{const a=velho?mapa().linhaDoServico(velho):{};for(const k in novo)if(novo[k]!==a[k]&&(novo[k]||k!='eq'))r[k]=novo[k];if(!!r.done!=(s.st=='Concluído'))c.concluir(r.id,!r.done,true)}
  c.gravarFora(r);empurrar()}
 function servicoExcluido(id){cron().excluirFora(id);empurrar()}
