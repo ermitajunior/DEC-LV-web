@@ -1749,11 +1749,14 @@ $('#lgF').onsubmit=async e=>{e.preventDefault();const E=$('#lgE'),m=nMat($('#lgM
   gravaUsr(u);entrar(u,true);msg('Administrador criado. Cadastre as pessoas na aba Pessoas.');return}
  if(Date.now()<trava)return E.textContent='Muitas tentativas. Espere 30 segundos.';
  const errou=()=>{E.textContent='Matrícula ou senha incorreta.';$('#lgP').value='';if(++erros>=5){erros=0;trava=Date.now()+30000}};
- if(urlNuvem()){E.textContent='Conferindo…';ok.disabled=true;let r=null;try{r=await chamar({acao:'entrar',mat:m,senha:p},25000)}catch(x){}ok.disabled=false;E.textContent='';
+ if(urlNuvem()){E.textContent='Conferindo na planilha…';ok.disabled=true;let r=null,falha='';try{r=await chamar({acao:'entrar',mat:m,senha:p},45000)}catch(x){falha=x&&x.name==='AbortError'?'o Google demorou demais para responder':'sem conexão com a planilha'}ok.disabled=false;E.textContent='';
   if(r&&r.vazio){const lu=lista().find(x=>x.mat===m&&x.ativo);if(lu&&hashSenha(lu.s,p)===lu.h){try{const q=await chamar({acao:'primeiro',pessoa:lu,senha:p});if(q.ok)guardaSessao(q)}catch(x){}erros=0;return entrar(lu,true)}
    telaLogin(true,m);$('#lgP').value=p;$('#lgS').textContent='A planilha ainda não tem pessoas. Cadastre o administrador.';return}
   if(r&&r.ok){guardaSessao(r);const u=lista().find(x=>x.mat===m);erros=0;return entrar(u,true)}
-  if(r)return errou()}
+  if(r&&r.erro==='senha')return errou();
+  if(r){E.textContent='A planilha respondeu com erro: '+(r.erro||'desconhecido')+'. Avise o administrador.';return}
+  /* sem resposta: só entra se este aparelho já conhece a pessoa */
+  const lu=lista().find(x=>x.mat===m&&x.ativo);if(!lu){E.textContent='Não deu para conferir a senha: '+falha+'. Confira a internet e tente de novo.';return}}
  const u=lista().find(x=>x.mat===m&&x.ativo);if(u&&hashSenha(u.s,p)===u.h){erros=0;entrar(u,true)}else errou()};
 /* aba Início: pizza das atividades */
 const FATIAS0=[{k:'late',n:'Fora do prazo',c:'#dc3c3d',t:'#fff'},{k:'pend',n:'Pendentes no prazo',c:'#fbb315',t:'#0b0b0b'},{k:'done',n:'Concluídas',c:'#0aac23',t:'#fff'}];
@@ -1799,7 +1802,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('25')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('26')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
