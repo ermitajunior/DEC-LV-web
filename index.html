@@ -134,6 +134,7 @@ button.zap{background:#137a43;border-color:#137a43;color:#fff}
 .seg{display:flex;gap:6px}.seg button{flex:1}.seg button[aria-pressed=true]{background:#0d2b45;border-color:#0d2b45;color:#fff}@media(prefers-color-scheme:dark){.seg button[aria-pressed=true]{background:#cfe0ef;border-color:#cfe0ef;color:#0d2b45}}
 html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 @media(max-width:760px){#fOrd{grid-column:1/-1}}
+.it{border-left:5px solid var(--qc,var(--line))}.eqb{display:inline-block;vertical-align:3px;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--qc);color:#fff;font-size:12px;font-weight:800;line-height:20px;letter-spacing:.03em}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1>Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -374,23 +375,25 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     $("btnFiltros").textContent = "Filtros" + (nsel ? " (" + nsel + ")" : "");
     var np = tela.filter(function (r) { return !r.done; }).length;
   }
+  /* equipe: cor e sigla, para não depender só da cor */
+  function eqInfo(e) { e = normEq(e); return e === EQUIPES[0] ? { s: "LV", c: "#0e6ea8", n: "Linha viva" } : e === EQUIPES[1] ? { s: "DEC", c: "#8a4fbf", n: "DEC (rede morta)" } : { s: "", c: "var(--line)", n: e }; }
   function cabeca(x, rep) {
     var r = x.r, t = tituloDe(r), meta = h("span", { class: "meta" }), ps = [];
-    if (almDe(r.alm)) ps.push(almDe(r.alm)); if (r.equipe) ps.push(r.equipe);
+    var qi = eqInfo(r.equipe); if (almDe(r.alm)) ps.push(almDe(r.alm)); if (r.equipe && !qi.s) ps.push(r.equipe);
     if (r.done) ps.push(h("span", { class: "ok" }, r.feitoEm ? "Concluído em " + curto(r.feitoEm) : "Concluído"));
     else if (atrasado(r)) { var n = Math.round((dataDe(hojeISO()) - dataDe(r.date)) / 864e5); ps.push(h("span", { class: "late" }, "Prazo " + curto(r.date) + ", " + plural(n, "dia", "dias") + " de atraso")); }
     else ps.push(r.date ? "Prazo " + curto(r.date) + " (" + weekday(r.date) + ")" : "Sem prazo");
     if (+r.reinc) ps.push("Reincidência " + r.reinc); if (r.fotos.length) ps.push(plural(r.fotos.length, "foto", "fotos")); if (x.d != null) ps.push("a " + km(x.d));
     ps.forEach(function (p, i) { if (i) meta.append(" · "); meta.append(p); });
     var tp = tipoDe(r);
-    return [h("span", { class: "tit" + (t ? "" : " vazio") }, t || "Sem identificação"), tp !== "Outros" && t.toUpperCase().indexOf(tp) !== 0 && h("span", { class: "tag" }, tp),
+    return [qi.s && h("span", { class: "eqb", style: "--qc:" + qi.c, title: qi.n }, qi.s), h("span", { class: "tit" + (t ? "" : " vazio") }, t || "Sem identificação"), tp !== "Outros" && t.toUpperCase().indexOf(tp) !== 0 && h("span", { class: "tag" }, tp),
       !r.done && chama("statusServico", r.id) === "Em execução" && h("span", { class: "tag", style: "--tc:var(--cfrca)" }, "Em execução"),
       x.i.ruim && h("span", { class: "tag al" }, "Conferir coordenada"), rep[r.id] && h("span", { class: "tag al", title: rep[r.id] }, "Possível repetido"),
       h("br"), meta, r.obs && r.id !== aberto && h("span", { class: "obsl" }, r.obs)];
   }
   function item(x, rep) {
     var r = x.r, ab = r.id === aberto;
-    var e = h("article", { class: "it" + (r.done ? " done" : "") + (ab ? " aberto" : ""), "data-id": r.id, style: "--tc:var(--" + tipoDe(r).toLowerCase() + ")" });
+    var e = h("article", { class: "it" + (r.done ? " done" : "") + (ab ? " aberto" : ""), "data-id": r.id, style: "--tc:var(--" + tipoDe(r).toLowerCase() + ");--qc:" + eqInfo(r.equipe).c });
     var bt = h("button", { type: "button", class: "abre", "aria-expanded": String(ab), onclick: function () { ab ? fechar() : abrir(r.id); } }); bt.append.apply(bt, cabeca(x, rep).filter(Boolean));
     var ac = h("div", { class: "acs" }, r.done ? h("button", { type: "button", class: "zap", onclick: function () { fechamento(r.id); } }, "WhatsApp") : x.i.p && h("a", { class: "btn", target: "_blank", rel: "noopener", href: nav(x.i.p) }, "Navegar"), x.i.p && h("button", { type: "button", onclick: function () { chama("verNoMapa", r.id); } }, "Mapa"),
       h("button", { type: "button", class: r.done ? null : "p", onclick: function () { r.done ? concluir(r.id, false) : fechamento(r.id); } }, r.done ? "Reabrir" : "Concluir"));
@@ -1492,7 +1495,7 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 <div class="sec cab"><button class="p so-adm" onclick="openForm()">Novo serviço</button><button id="recolhe" onclick="painel()" aria-expanded="true">Mapa maior</button>
 <input type="file" id="imp" accept=".json" hidden></div>
 <div class="sec"><input id="q" type="search" placeholder="Buscar equipamento (ex.: PTCA0015)" aria-label="Buscar equipamento" style="width:100%"><div id="res"></div></div>
-<div class="sec"><h3>Cronograma no mapa</h3><div style="font-size:13px;margin-bottom:6px"><span style="color:#ee7203">●</span> a fazer &nbsp; <span style="color:#c0392b">●</span> atrasado &nbsp; <span style="color:#2e9e5b">●</span> concluído</div>
+<div class="sec"><h3>Cronograma no mapa</h3><div style="font-size:13px;margin-bottom:6px"><span style="color:#ee7203">●</span> a fazer &nbsp; <span style="color:#c0392b">●</span> atrasado &nbsp; <span style="color:#2e9e5b">●</span> concluído<br><b style="background:#0e6ea8;color:#fff;border-radius:3px;padding:0 4px;font-size:11px">LV</b> Linha viva &nbsp; <b style="background:#8a4fbf;color:#fff;border-radius:3px;padding:0 4px;font-size:11px">DEC</b> DEC (rede morta)</div>
 <label class="op"><input type="checkbox" id="crc" checked> Mostrar itens do cronograma</label><label class="op so-adm"><input type="checkbox" id="crd"> Incluir concluídos</label>
 <div id="crs" style="font-size:13px;color:var(--mut);margin:4px 0">Aguardando o cronograma…</div><div class="row"><button onclick="crAll()">Enquadrar todos</button><button id="btnGps" onclick="ondeEstou()">Ligar localização</button></div><div id="gpsBox" hidden style="margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:8px;display:flex;gap:8px;align-items:center"><b id="gpsTxt" style="flex:1;font-variant-numeric:tabular-nums">…</b><button onclick="copiaUTM()" style="flex:none">Copiar</button></div></div>
 <details class="sec"><summary>Alimentadores</summary><div class="row" style="margin:6px 0"><button onclick="todosAl(true)">Mostrar todos</button><button onclick="todosAl(false)">Ocultar todos</button></div><div id="fl"></div></details>
@@ -1651,7 +1654,7 @@ function drawCron(){const ab=[...CRM].find(([,k])=>k.isPopupOpen())?.[0];crl.cle
  if($('#crc').checked){const hj=iso(new Date()),sd=$('#crd').checked&&parent.ehAdmin();
   const IDS=parent.idsVisiveis&&parent.idsVisiveis();CR.forEach(r=>{if(r.done&&!sd)return;if(IDS&&!IDS.has(String(r.id))&&!(r.done&&sd))return;const p=crPos(r);if(!p){out.push(r.eq||'sem identificação');return}
    const late=!r.done&&r.date&&r.date<hj,c=r.done?'#2e9e5b':late?'#c0392b':'#ee7203',q="'"+r.id+"'";
-   const k=L.marker(p,{icon:L.divIcon({html:`<div class="pn" style="background:${c}"><span>${r.done?'✔':'📅'}</span></div>`,className:'',iconSize:[28,28],iconAnchor:[14,30],popupAnchor:[0,-28]}),zIndexOffset:500}).bindTooltip(esc(r.eq||'Sem identificação'))
+   const k=L.marker(p,{icon:L.divIcon({html:`<div class="pn" style="background:${c};border:3px solid ${eqCor(r.equipe)};width:30px;height:30px"><span style="font:800 10px system-ui,sans-serif">${r.done?'✔':eqSig(r.equipe)}</span></div>`,className:'',iconSize:[28,28],iconAnchor:[14,30],popupAnchor:[0,-28]}),zIndexOffset:500}).bindTooltip(esc(r.eq||'Sem identificação'))
     .bindPopup(`<b style="font-size:15px">${esc(r.eq||'Sem identificação')}</b><br>${[esc(r.alm),esc(r.equipe),+r.reinc?'Reincidência '+r.reinc:''].filter(Boolean).join(' · ')}<br><b style="color:${c}">${r.done?'Concluído':late?'Atrasado':'A fazer'}</b> · prazo ${r.date?r.date.split('-').reverse().join('/'):'sem data'}<br><small>UTM 20S: ${fc(p)}</small>${r.obs?'<br><small>'+esc(r.obs.slice(0,140))+'</small>':''}<br><button class="p" onclick="parent.concluirLinha(${q})">${r.done?'Reabrir':'Concluir'}</button><button onclick="parent.verNoCron(${q})">Editar</button><button ${servicoDe(r.id)?'':'class="so-adm"'} onclick="crSrv(CR.find(r=>r.id==${q}))">${servicoDe(r.id)?'Abrir serviço':'Criar serviço'}</button><br><a target="_blank" href="${nav(p)}">Navegar até aqui</a>`).addTo(crl);CRM.set(String(r.id),k)})}
  if(ab&&CRM.has(ab)){const au=map.options.autoPan;CRM.get(ab).openPopup()}
  drawL2();
@@ -1667,6 +1670,7 @@ function linhaExcluida(id){const L=ST.services.filter(s=>s.cr!=null&&s.cr==id);i
 function servicosVoltam(L){L.forEach(s=>{delete ST.del[s.id];toca(s);ST.services.push(s)});gravaLeve();render()}
 function normEq(s){s=String(s||'').trim();return/linha\s*viva|\blv\b/i.test(s)?'LINHA VIVA':/dec|rede\s*morta|linha\s*morta/i.test(s)?'DEC (rede morta)':s}
 function eqUlt(){try{const u=localStorage.getItem('cron-equipe');if(u)return u}catch(e){}return'DEC (rede morta)'}
+const eqLV=e=>/linha\s*viva/i.test(e||''),eqDEC=e=>/dec|rede\s*morta/i.test(e||''),eqCor=e=>eqLV(e)?'#0e6ea8':eqDEC(e)?'#8a4fbf':'#fff',eqSig=e=>eqLV(e)?'LV':eqDEC(e)?'DEC':'📅';
 function crAll(){const m=crl.getLayers();if(!m.length)return;map.fitBounds(L.featureGroup(m).getBounds(),{maxZoom:16,padding:[40,40]})}
 function mapaLinha(id){const r=CR.find(r=>r.id==id),p=r&&crPos(r);if(!p)return false;$('#crc').checked=true;if(r.done)$('#crd').checked=true;drawCron();if(innerWidth<=800&&!$('#side').classList.contains('min'))painel();map.invalidateSize({animate:false});map.setView(p,17,{animate:false});CRM.get(String(id))?.openPopup();return true}
 function servicoDe(id){return ST.services.find(s=>s.cr!=null&&s.cr==id)}
@@ -1800,7 +1804,7 @@ function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}co
  $('#iniLeg').innerHTML='';FATIAS.forEach(f=>{const b=document.createElement('button');b.className='lg';b.type='button';b.innerHTML=`<i style="background:${f.c}"></i><span>${f.n}</span><b>${n[f.k]}</b><small>${Math.round(n[f.k]/tot*100)}%</small>`;b.onmouseenter=()=>dica(f);if(podeIr(f))b.onclick=()=>verNoCron2(f.k);else b.style.cursor='default';$('#iniLeg').appendChild(b)});
  $('#iniTip').textContent='';
  const eqs={};rows.forEach(r=>{const e=r.equipe||'Sem equipe';(eqs[e]=eqs[e]||[]).push(r)});
- $('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);return`<tr><td>${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td><td>${c.done}</td></tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td><td>${n.done}</td></tr>`}
+ $('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);const sg=/linha\s*viva/i.test(e)?['LV','#0e6ea8']:/dec|rede\s*morta/i.test(e)?['DEC','#8a4fbf']:null;return`<tr><td>${sg?`<b style="background:${sg[1]};color:#fff;border-radius:3px;padding:0 5px;font-size:11px;margin-right:6px">${sg[0]}</b>`:''}${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td><td>${c.done}</td></tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td><td>${n.done}</td></tr>`}
 function verNoCron2(k){ir('cron');try{cron().situacao(k)}catch(e){}}
 /* aba Pessoas */
 const esc1=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1825,7 +1829,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('28')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('30')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
