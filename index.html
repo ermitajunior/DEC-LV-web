@@ -1755,22 +1755,22 @@ $('#lgF').onsubmit=async e=>{e.preventDefault();const E=$('#lgE'),m=nMat($('#lgM
 const FATIAS0=[{k:'late',n:'Fora do prazo',c:'#dc3c3d',t:'#fff'},{k:'pend',n:'Pendentes no prazo',c:'#fbb315',t:'#0b0b0b'},{k:'done',n:'Concluídas',c:'#0aac23',t:'#fff'}];
 function contar(rows){const hj=new Date(),h=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(hj.getDate()).padStart(2,'0'),n={late:0,pend:0,done:0};
  rows.forEach(r=>{r.done?n.done++:r.date&&r.date<h?n.late++:n.pend++});return n}
-function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}if(!ehAdmin())rows=rows.filter(r=>!r.done);const FATIAS=FATIAS0.filter(f=>ehAdmin()||f.k!=='done');const n=contar(rows),tot=rows.length||1,svg=$('#pizza'),NS='http://www.w3.org/2000/svg';
+function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}const FATIAS=FATIAS0,ad=ehAdmin(),podeIr=f=>ad||f.k!=='done';const n=contar(rows),tot=rows.length||1,svg=$('#pizza'),NS='http://www.w3.org/2000/svg';
  $('#iniData').textContent='Hoje, '+new Date().toLocaleDateString('pt-BR');
  [...svg.querySelectorAll('path,text,circle')].forEach(e=>e.remove());$('#pizzaT').textContent=FATIAS.map(f=>f.n+': '+n[f.k]).join(', ');
  const cx=110,cy=110,R=104,vivas=FATIAS.filter(f=>n[f.k]>0);let a=-Math.PI/2;
- const dica=f=>{$('#iniTip').textContent=f.n+': '+n[f.k]+' de '+rows.length+' ('+Math.round(n[f.k]/tot*100)+'%). Toque para ver no cronograma.'};
+ const dica=f=>{$('#iniTip').textContent=f.n+': '+n[f.k]+' de '+rows.length+' ('+Math.round(n[f.k]/tot*100)+'%).'+(podeIr(f)?' Toque para ver no cronograma.':'')};
  if(vivas.length===1){const f=vivas[0],c=document.createElementNS(NS,'circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',R);c.setAttribute('fill',f.c);svg.appendChild(c)}
  vivas.forEach(f=>{const v=n[f.k]/tot,b=a+v*2*Math.PI;
   if(vivas.length>1){const p=document.createElementNS(NS,'path'),x1=cx+R*Math.cos(a),y1=cy+R*Math.sin(a),x2=cx+R*Math.cos(b),y2=cy+R*Math.sin(b);
    p.setAttribute('d',`M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 ${v>.5?1:0} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`);p.setAttribute('fill',f.c);
-   p.addEventListener('mouseenter',()=>dica(f));p.addEventListener('click',()=>verNoCron2(f.k));svg.appendChild(p)}
+   p.addEventListener('mouseenter',()=>dica(f));if(podeIr(f))p.addEventListener('click',()=>verNoCron2(f.k));else p.style.cursor='default';svg.appendChild(p)}
   if(v>=.07){const m=(a+b)/2,r=vivas.length>1?R*.62:0,t=document.createElementNS(NS,'text');t.setAttribute('x',(cx+r*Math.cos(m)).toFixed(1));t.setAttribute('y',(cy+r*Math.sin(m)+5).toFixed(1));t.setAttribute('text-anchor','middle');t.setAttribute('fill',f.t);t.textContent=Math.round(v*100)+'%';svg.appendChild(t)}
   a=b});
- $('#iniLeg').innerHTML='';FATIAS.forEach(f=>{const b=document.createElement('button');b.className='lg';b.type='button';b.innerHTML=`<i style="background:${f.c}"></i><span>${f.n}</span><b>${n[f.k]}</b><small>${Math.round(n[f.k]/tot*100)}%</small>`;b.onmouseenter=()=>dica(f);b.onclick=()=>verNoCron2(f.k);$('#iniLeg').appendChild(b)});
+ $('#iniLeg').innerHTML='';FATIAS.forEach(f=>{const b=document.createElement('button');b.className='lg';b.type='button';b.innerHTML=`<i style="background:${f.c}"></i><span>${f.n}</span><b>${n[f.k]}</b><small>${Math.round(n[f.k]/tot*100)}%</small>`;b.onmouseenter=()=>dica(f);if(podeIr(f))b.onclick=()=>verNoCron2(f.k);else b.style.cursor='default';$('#iniLeg').appendChild(b)});
  $('#iniTip').textContent='';
  const eqs={};rows.forEach(r=>{const e=r.equipe||'Sem equipe';(eqs[e]=eqs[e]||[]).push(r)});
- const ad=ehAdmin();$('#iniThDone').hidden=!ad;$('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);return`<tr><td>${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td>${ad?`<td>${c.done}</td>`:''}</tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td>${ad?`<td>${n.done}</td>`:''}</tr>`}
+ $('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);return`<tr><td>${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td><td>${c.done}</td></tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td><td>${n.done}</td></tr>`}
 function verNoCron2(k){ir('cron');try{cron().situacao(k)}catch(e){}}
 /* aba Pessoas */
 const esc1=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1795,7 +1795,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('23')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('24')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
