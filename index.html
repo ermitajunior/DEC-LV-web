@@ -41,7 +41,7 @@ dialog input{display:block;width:100%;box-sizing:border-box;font-size:20px;lette
 <div id="views"><div id="vIni" hidden><div class="pw"><div class="ph"><h2>Situação das atividades</h2><span class="dc" id="iniData"></span></div>
 <div class="ini-card"><svg id="pizza" viewBox="0 0 220 220" role="img" aria-labelledby="pizzaT"><title id="pizzaT"></title></svg><div id="iniLeg"></div></div>
 <div id="iniSync" role="status" style="color:#0e6ea8;font-size:14px;margin-top:8px"></div><div id="iniTip" role="status"></div>
-<h3 class="ini-h">Por equipe</h3><table class="ini-t"><thead><tr><th>Equipe</th><th>Fora do prazo</th><th>Pendentes</th><th>Concluídas</th></tr></thead><tbody id="iniEq"></tbody></table>
+<h3 class="ini-h">Por equipe</h3><table class="ini-t"><thead><tr><th>Equipe</th><th>Fora do prazo</th><th>Pendentes</th><th id="iniThDone">Concluídas</th></tr></thead><tbody id="iniEq"></tbody></table>
 <button class="p ini-ir" onclick="ir('cron')">Abrir o cronograma</button></div></div><div id="vPes" hidden><div class="pw"><div class="ph"><h2>Pessoas com acesso</h2><button class="p" onclick="pesForm()">Cadastrar pessoa</button></div><p class="dc">Só quem está cadastrado e ativo entra no DEC-LV. Administradores também adicionam e excluem atividades, serviços e pessoas. As mudanças chegam às equipes pela planilha.</p><div id="pesLista"></div>
 <h2 style="margin-top:26px;font-size:17px">Planilha Google</h2><p class="dc">Endereço do script publicado na planilha (termina em /exec). Com ele, os celulares sincronizam sozinhos e recebem as versões novas do app.</p>
 <div class="ph"><input id="nvUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:0;font:15px system-ui,sans-serif;padding:10px;border:1px solid #c4ccd6;border-radius:6px;min-height:44px"><button class="p" onclick="salvaUrl()">Salvar</button></div><p class="dc" id="nvSt"></p></div></div></div>
@@ -312,6 +312,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   function filtra(sem) {
     var q = norm($("busca").value), fe = $("fEquipe").value, fa = $("fAlm").value, ft = "";
     return state.rows.filter(function (r) {
+      if (r.done && !adm()) return false;
       if (!sem && r.id === aberto) return true;
       if (!sem && ((situacao === "pend" && r.done) || (situacao === "done" && !r.done) || (situacao === "late" && !atrasado(r)))) return false;
       return (!fe || norm(r.equipe) === fe) && (!fa || almDe(r.alm) === fa) && (!ft || tipoDe(r) === ft) &&
@@ -323,11 +324,13 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var b = filtra(true), n = { pend: 0, late: 0, done: 0, all: b.length };
     b.forEach(function (r) { r.done ? n.done++ : n.pend++; if (atrasado(r)) n.late++; });
     $("chips").textContent = "";
-    [["pend", "A fazer"], ["late", "Atrasados"], ["done", "Feitos"], ["all", "Todos"]].forEach(function (c) {
+    if (!adm() && (situacao === "done" || situacao === "all")) situacao = "pend";
+    [["pend", "A fazer"], ["late", "Atrasados"], ["done", "Feitos"], ["all", "Todos"]].filter(function (c) { return adm() || c[0] === "pend" || c[0] === "late"; }).forEach(function (c) {
       $("chips").append(h("button", { type: "button", "aria-pressed": String(situacao === c[0]), onclick: function () { fechar(true); situacao = c[0]; render(); } }, c[1], h("b", {}, String(n[c[0]]))));
     });
     var t = state.rows.length, f = state.rows.filter(function (r) { return r.done; }).length;
-    $("prog").textContent = f + " de " + t + " concluídos"; $("barfill").style.width = (t ? f / t * 100 : 0) + "%";
+    if (adm()) { $("prog").textContent = f + " de " + t + " concluídos"; $("barfill").style.width = (t ? f / t * 100 : 0) + "%"; } else $("prog").textContent = plural(t - f, "atividade a fazer", "atividades a fazer");
+    $("barfill").parentNode.hidden = !adm();
   }
   function listas() {
     var eq = {}, al = {};
@@ -1478,11 +1481,11 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 <input type="file" id="imp" accept=".json" hidden></div>
 <div class="sec"><input id="q" type="search" placeholder="Buscar equipamento (ex.: PTCA0015)" aria-label="Buscar equipamento" style="width:100%"><div id="res"></div></div>
 <div class="sec"><h3>Cronograma no mapa</h3><div style="font-size:13px;margin-bottom:6px"><span style="color:#ee7203">●</span> a fazer &nbsp; <span style="color:#c0392b">●</span> atrasado &nbsp; <span style="color:#2e9e5b">●</span> concluído</div>
-<label class="op"><input type="checkbox" id="crc" checked> Mostrar itens do cronograma</label><label class="op"><input type="checkbox" id="crd"> Incluir concluídos</label>
+<label class="op"><input type="checkbox" id="crc" checked> Mostrar itens do cronograma</label><label class="op so-adm"><input type="checkbox" id="crd"> Incluir concluídos</label>
 <div id="crs" style="font-size:13px;color:var(--mut);margin:4px 0">Aguardando o cronograma…</div><div class="row"><button onclick="crAll()">Enquadrar todos</button><button id="btnGps" onclick="ondeEstou()">Ligar localização</button></div><div id="gpsBox" hidden style="margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:8px;display:flex;gap:8px;align-items:center"><b id="gpsTxt" style="flex:1;font-variant-numeric:tabular-nums">…</b><button onclick="copiaUTM()" style="flex:none">Copiar</button></div></div>
 <details class="sec"><summary>Alimentadores</summary><div class="row" style="margin:6px 0"><button onclick="todosAl(true)">Mostrar todos</button><button onclick="todosAl(false)">Ocultar todos</button></div><div id="fl"></div></details>
 <details class="sec"><summary>Camadas do mapa</summary><label class="op"><input type="checkbox" id="eqc"> Equipamentos (aparecem com zoom 16 ou mais)</label><label class="op"><input type="checkbox" id="bgc" checked> Mapa de fundo (precisa de internet)</label></details>
-<div class="sec"><h3>Serviços e itens do cronograma</h3><div class="row"><select id="fs" aria-label="Status"><option value="">Todos os status</option><option>Programado</option><option>Em execução</option><option>Concluído</option></select><input id="ft" placeholder="Filtrar serviços" aria-label="Filtrar serviços"></div><div class="row" style="margin-top:6px"><input type="date" id="fd" aria-label="Data"><input id="fr" list="rps" placeholder="Responsável" aria-label="Responsável"><button onclick="hoje()" style="flex:none">Hoje</button><button onclick="['#fs','#ft','#fd','#fr'].forEach(s=>$(s).value='');render()" style="flex:none">Limpar</button></div><datalist id="rps"></datalist></div>
+<div class="sec"><h3>Serviços e itens do cronograma</h3><div class="row"><select id="fs" aria-label="Status"><option value="">Todos os status</option><option>Programado</option><option>Em execução</option><option class="so-adm">Concluído</option></select><input id="ft" placeholder="Filtrar serviços" aria-label="Filtrar serviços"></div><div class="row" style="margin-top:6px"><input type="date" id="fd" aria-label="Data"><input id="fr" list="rps" placeholder="Responsável" aria-label="Responsável"><button onclick="hoje()" style="flex:none">Hoje</button><button onclick="['#fs','#ft','#fd','#fr'].forEach(s=>$(s).value='');render()" style="flex:none">Limpar</button></div><datalist id="rps"></datalist></div>
 <div id="list"></div><div id="list2"></div></div>
 <div id="map"></div>
 <dialog id="dlg"><form method="dialog" onsubmit="return false"><h3 id="dt">Novo serviço</h3>
@@ -1549,7 +1552,8 @@ const toca=s=>{s.up=Date.now();parent.marcar('s'+s.id)},avisa=(s,antes)=>{const 
 async function save(){const db=await idb;if(db)await new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(ST,'st');t.oncomplete=r;t.onerror=t.onabort=()=>{toast('Não foi possível salvar. Toque em Enviar para não perder.');r()}})}
 /* render */
 const sPos=s=>s.co||(s.eq&&eqFind(nm(s.eq))?ll(eqFind(nm(s.eq))[1]):null);
-function shown(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),o=s=>s.st=='Concluído'?1:0;
+function shown(){return shown0().filter(s=>parent.ehAdmin()||s.st!=='Concluído')}
+function shown0(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),o=s=>s.st=='Concluído'?1:0;
  return ST.services.filter(s=>vis[s.f]&&(!st||s.st==st)&&(!fd||s.da==fd)&&(!fr||(s.re||'').toLowerCase().includes(fr))&&(!t||[s.ty,s.re,s.eq,s.ob,F[s.f]].join(' ').toLowerCase().includes(t))).sort((a,b)=>fd?o(a)-o(b)||a.f-b.f:(b.da||'').localeCompare(a.da||''))}
 function render(){$('#rps').innerHTML=[...new Set(ST.services.map(s=>s.re).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('');const cnt=F.map(()=>0);ST.services.forEach(s=>cnt[s.f]++);
  $('#fl').innerHTML=F.map((n,i)=>`<label><input type="checkbox" ${vis[i]?'checked':''} onchange="tog(${i},this.checked)"><i style="background:${col(i)}"></i>${n}<span class="c">${cnt[i]} serv.</span><a onclick="event.preventDefault();map.fitBounds(lines[${i}].getBounds())">ver</a></label>`).join('');
@@ -1622,7 +1626,7 @@ function crInfo(r){const k=r.eq+'|'+r.coord;if(crInfoC.has(k))return crInfoC.get
 function utmTxt(p){return fc(p)}
 function sugerir(t){const k=nm(t);return E.filter(e=>nm(e[0]).includes(k)).slice(0,8).map(e=>e[0])}
 function drawCron(){const ab=[...CRM].find(([,k])=>k.isPopupOpen())?.[0];crl.clearLayers();CRM=new Map();const out=[];
- if($('#crc').checked){const hj=iso(new Date()),sd=$('#crd').checked;
+ if($('#crc').checked){const hj=iso(new Date()),sd=$('#crd').checked&&parent.ehAdmin();
   CR.forEach(r=>{if(r.done&&!sd)return;const p=crPos(r);if(!p){out.push(r.eq||'sem identificação');return}
    const late=!r.done&&r.date&&r.date<hj,c=r.done?'#2e9e5b':late?'#c0392b':'#ee7203',q="'"+r.id+"'";
    const k=L.marker(p,{icon:L.divIcon({html:`<div class="pn" style="background:${c}"><span>${r.done?'✔':'📅'}</span></div>`,className:'',iconSize:[28,28],iconAnchor:[14,30],popupAnchor:[0,-28]}),zIndexOffset:500}).bindTooltip(esc(r.eq||'Sem identificação'))
@@ -1630,7 +1634,7 @@ function drawCron(){const ab=[...CRM].find(([,k])=>k.isPopupOpen())?.[0];crl.cle
  if(ab&&CRM.has(ab)){const au=map.options.autoPan;CRM.get(ab).openPopup()}
  drawL2();
  $('#crs').textContent=$('#crc').checked?`${CRM.size} no mapa`+(out.length?`, ${out.length} sem localização: ${out.slice(0,12).join(', ')}${out.length>12?'…':''}`:''):'Itens ocultos.'}
-function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),R=CR.filter(r=>!servicoDe(r.id)&&(st?(st=='Concluído')==!!r.done&&st!='Em execução':!r.done||$('#crd').checked)&&(!fd||r.date==fd)&&(!fr||(r.equipe||'').toLowerCase().includes(fr))&&(!t||[r.eq,r.alm,r.equipe,r.obs].join(' ').toLowerCase().includes(t))&&(i=>i<0||vis[i])(F.indexOf(crInfo(r).alm)));
+function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),R=CR.filter(r=>!servicoDe(r.id)&&(!r.done||parent.ehAdmin())&&(st?(st=='Concluído')==!!r.done&&st!='Em execução':!r.done||$('#crd').checked)&&(!fd||r.date==fd)&&(!fr||(r.equipe||'').toLowerCase().includes(fr))&&(!t||[r.eq,r.alm,r.equipe,r.obs].join(' ').toLowerCase().includes(t))&&(i=>i<0||vis[i])(F.indexOf(crInfo(r).alm)));
  $('#list2').innerHTML=R.map(r=>`<div class="it" onclick="parent.verNoMapa('${r.id}')"><b>${esc(r.eq)||'Sem identificação'}</b><span class="bd" style="background:${r.done?'#2e9e5b':'#8a6a00'}">${r.done?'Concluído':'A fazer'}</span><br><small>${[esc(r.alm),r.date?r.date.split('-').reverse().join('/'):'sem data',esc(r.equipe)].filter(Boolean).join(' · ')}</small><br><small><a href="#" onclick="event.stopPropagation();parent.verNoCron('${r.id}');return false" style="color:var(--pri)">editar</a> <button onclick="event.stopPropagation();parent.concluirLinha('${r.id}')" style="padding:2px 8px;font-size:12px;float:right">${r.done?'↺ Reabrir':'✔ Concluir'}</button></small></div>`).join('')||($('#list').innerHTML?'':'<div class="it"><small>Nada com esses filtros.</small></div>')}
 function posServ(s){return pt(s)}
 let _g;function gravaLeve(){clearTimeout(_g);_g=setTimeout(save,400)}
@@ -1718,7 +1722,7 @@ const nMat=m=>String(m||'').trim().toUpperCase();
 function escolheUsuarios(a,b){const m=new Map();for(const u of[...((a&&a.lista)||[]),...((b&&b.lista)||[])]){const o=m.get(u.mat);if(!o||(u.at||0)>(o.at||0))m.set(u.mat,u)}return m.size?{lista:[...m.values()]}:null}
 function lista(){try{return((cron().getChave('usuarios')||{}).lista||[]).filter(u=>!u.removido)}catch(e){return[]}}
 function gravaUsr(put,del){const m=new Map(((cron().getChave('usuarios')||{}).lista||[]).map(u=>[u.mat,u])),t=Date.now();if(del)m.set(del,{mat:del,removido:true,at:t});if(put)m.set(put.mat,{...put,at:t});cron().setChave('usuarios',{lista:[...m.values()]})}
-function aplicarAdm(){for(const f of[fC,fM])try{f.contentDocument.documentElement.classList.toggle('adm',ehAdmin())}catch(e){}
+function aplicarAdm(){try{if(!$('#vIni').hidden)iniRender()}catch(e){}for(const f of[fC,fM])try{f.contentDocument.documentElement.classList.toggle('adm',ehAdmin())}catch(e){}
  $('#tPes').hidden=!ehAdmin();if(!ehAdmin()&&$('#tPes').classList.contains('on'))ir('cron');
  $('#eu').innerHTML=EU?'&#128100;<span> '+(EU.nome||EU.mat).split(' ')[0].replace(/[<&]/g,'')+'</span>':'';try{cron().atualizar();mapa().render()}catch(e){}}
 function telaLogin(forca,mat){avisoIOS();
@@ -1748,10 +1752,10 @@ $('#lgF').onsubmit=async e=>{e.preventDefault();const E=$('#lgE'),m=nMat($('#lgM
   if(r)return errou()}
  const u=lista().find(x=>x.mat===m&&x.ativo);if(u&&hashSenha(u.s,p)===u.h){erros=0;entrar(u,true)}else errou()};
 /* aba Início: pizza das atividades */
-const FATIAS=[{k:'late',n:'Fora do prazo',c:'#dc3c3d',t:'#fff'},{k:'pend',n:'Pendentes no prazo',c:'#fbb315',t:'#0b0b0b'},{k:'done',n:'Concluídas',c:'#0aac23',t:'#fff'}];
+const FATIAS0=[{k:'late',n:'Fora do prazo',c:'#dc3c3d',t:'#fff'},{k:'pend',n:'Pendentes no prazo',c:'#fbb315',t:'#0b0b0b'},{k:'done',n:'Concluídas',c:'#0aac23',t:'#fff'}];
 function contar(rows){const hj=new Date(),h=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(hj.getDate()).padStart(2,'0'),n={late:0,pend:0,done:0};
  rows.forEach(r=>{r.done?n.done++:r.date&&r.date<h?n.late++:n.pend++});return n}
-function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}const n=contar(rows),tot=rows.length||1,svg=$('#pizza'),NS='http://www.w3.org/2000/svg';
+function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}if(!ehAdmin())rows=rows.filter(r=>!r.done);const FATIAS=FATIAS0.filter(f=>ehAdmin()||f.k!=='done');const n=contar(rows),tot=rows.length||1,svg=$('#pizza'),NS='http://www.w3.org/2000/svg';
  $('#iniData').textContent='Hoje, '+new Date().toLocaleDateString('pt-BR');
  [...svg.querySelectorAll('path,text,circle')].forEach(e=>e.remove());$('#pizzaT').textContent=FATIAS.map(f=>f.n+': '+n[f.k]).join(', ');
  const cx=110,cy=110,R=104,vivas=FATIAS.filter(f=>n[f.k]>0);let a=-Math.PI/2;
@@ -1766,7 +1770,7 @@ function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}co
  $('#iniLeg').innerHTML='';FATIAS.forEach(f=>{const b=document.createElement('button');b.className='lg';b.type='button';b.innerHTML=`<i style="background:${f.c}"></i><span>${f.n}</span><b>${n[f.k]}</b><small>${Math.round(n[f.k]/tot*100)}%</small>`;b.onmouseenter=()=>dica(f);b.onclick=()=>verNoCron2(f.k);$('#iniLeg').appendChild(b)});
  $('#iniTip').textContent='';
  const eqs={};rows.forEach(r=>{const e=r.equipe||'Sem equipe';(eqs[e]=eqs[e]||[]).push(r)});
- $('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);return`<tr><td>${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td><td>${c.done}</td></tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td><td>${n.done}</td></tr>`}
+ const ad=ehAdmin();$('#iniThDone').hidden=!ad;$('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);return`<tr><td>${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td>${ad?`<td>${c.done}</td>`:''}</tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td>${ad?`<td>${n.done}</td>`:''}</tr>`}
 function verNoCron2(k){ir('cron');try{cron().situacao(k)}catch(e){}}
 /* aba Pessoas */
 const esc1=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1791,7 +1795,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('22')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('23')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
