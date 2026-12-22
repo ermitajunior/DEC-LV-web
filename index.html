@@ -146,6 +146,7 @@ button.zap{background:#137a43;border-color:#137a43;color:#fff}
 html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 @media(max-width:760px){#fOrd{grid-column:1/-1}}
 .it{border-left:5px solid var(--qc,var(--line))}.eqb{display:inline-block;vertical-align:3px;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--qc);color:#fff;font-size:12px;font-weight:800;line-height:20px;letter-spacing:.03em}
+.envPend{width:100%;margin:10px 0 2px;min-height:44px}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1>Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -374,6 +375,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     });
     tela = L.map(function (x) { return x.r; });
     var box = $("lista"), ult = null, cont = {}; box.textContent = "";
+    var pend = tela.filter(function (r) { return !r.done; });
+    if (adm() && pend.length && situacao !== "done") box.append(h("button", { type: "button", class: "envPend", onclick: function () { enviarPendentes(pend); } }, "Copiar texto: " + plural(pend.length, "pendente desta lista", "pendentes desta lista")));
     L.forEach(function (x) { cont[x.g[1]] = (cont[x.g[1]] || 0) + 1; });
     L.forEach(function (x) { if (x.g[1] !== ult) { ult = x.g[1]; box.append(h("h2", { class: ult === "Atrasados" ? "late" : null }, ult + " (" + cont[ult] + ")")); } box.append(item(x, rep)); });
     var nf = ["busca", "fEquipe", "fAlm"].filter(function (k) { return $(k).value; }).length;
@@ -426,6 +429,13 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     function mostraDica() { var i = info(r); dica.className = "dica" + (i.ruim ? " al" : ""); dica.textContent = i.ruim ? "Esta coordenada cai fora da região da rede. Confira os números." : i.p ? (i.porCodigo ? "Localizado pelo código do equipamento. " : "") + "UTM 20S: " + P.utm(i.p) + ". " + (i.perto || "") : "Sem localização. Informe a coordenada ou um código da rede."; }
     function completaAlm() { var i = info(r); if (!String(r.alm).trim() && i.alm) { r.alm = i.alm; almI.value = i.alm; salvar(r); topo(); } mostraDica(); }
     campo("Equipamento", "eq", "", { at: { list: "dlEq", autocomplete: "off", placeholder: "Código ou descrição" }, dig: function (i) { $("dlEq").textContent = ""; (i.value.trim().length > 2 && chama("sugerir", i.value) || []).forEach(function (c) { $("dlEq").append(h("option", { value: c })); }); mostraDica(); }, muda: completaAlm });
+    var svd = h("div", { class: "dica" }), svs = h("select", { "data-c": "Tipo de serviço", "aria-label": "Tipo de serviço" });
+    function dicaSv() { var n = P.diasDe(r.servico); svd.textContent = n != null ? "Prazo padrão: " + n + " dias após a abertura." : ""; }
+    svs.append(h("option", { value: "" }, "Escolha o tipo de serviço")); P.PRAZOS.forEach(function (x) { svs.append(h("option", { value: x[0] }, x[0])); });
+    if (r.servico && !P.diasDe(r.servico)) svs.append(h("option", { value: r.servico }, r.servico));
+    svs.value = r.servico || "";
+    svs.addEventListener("change", function () { r.servico = svs.value; var p = P.prazoDe(r.servico, r.criadoEm); if (p) { r.date = pz.value = p; } salvar(r); topo(); dicaSv(); });
+    ed.append(h("div", {}, h("span", { class: "l" }, "Tipo de serviço"), svs, svd)); dicaSv();
     var rap = h("div", { class: "rap" });
     var pz = campo("Prazo", "date", "", { at: { type: "date" } }, rap);
     [["Hoje", 0], ["Amanhã", 1], ["Em 7 dias", 7]].forEach(function (b) { rap.append(h("button", { type: "button", onclick: function () { r.date = pz.value = hojeISO(b[1]); salvar(r); topo(); } }, b[0])); });
@@ -566,6 +576,33 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   $("fimC").addEventListener("click", function () { var r = fim.r, antes = foto(r); fimGravar(); $("dFim").close(); fimDesfazer(r, antes, " concluído."); });
   $("fimX").addEventListener("click", function () { if (fim.r.done) fimGravar(); $("dFim").close(); });
   $("dFim").addEventListener("close", function () { fim = null; render(); });
+
+  /* ---------- lista de pendentes em texto para o WhatsApp (administrador) ---------- */
+  function textoPendentes(L) {
+    var hj = hojeISO(), fora = L.filter(function (r) { return r.date && r.date < hj; }), dentro = L.filter(function (r) { return !(r.date && r.date < hj); });
+    var ord = function (a, b) { return (a.date || "9999").localeCompare(b.date || "9999"); }; fora.sort(ord); dentro.sort(ord);
+    var fe = $("fEquipe").selectedOptions[0], fil = [fe && $("fEquipe").value ? fe.textContent : "", $("fAlm").value, $("busca").value ? "busca: " + $("busca").value : ""].filter(Boolean);
+    var T = ["*ATIVIDADES PENDENTES — DEC-LV*", P.dataHora() + " · " + plural(L.length, "atividade", "atividades") + " (" + fora.length + " fora do prazo, " + dentro.length + " dentro do prazo)" + (fil.length ? "\nFiltro: " + fil.join(", ") : "")], n = 0;
+    function bloco(r) {
+      var i = info(r), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
+      var sit = !r.date ? "Sem prazo" : dias > 0 ? "*FORA DO PRAZO* (" + plural(dias, "dia", "dias") + " de atraso)" : dias === 0 ? "Dentro do prazo (vence hoje)" : "Dentro do prazo (faltam " + plural(-dias, "dia", "dias") + ")";
+      T.push("", "*" + (++n) + ". " + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " — " + almDe(r.alm) : ""),
+        "*Equipamento:* " + (tituloDe(r) || "Sem identificação") + (r.servico ? " · " + r.servico : ""),
+        "*Prazo:* " + (r.date ? fmt(r.date) : "sem prazo"), "*Situação:* " + sit, "*Equipe:* " + (r.equipe || "não definida"),
+        "*Coordenadas:* " + (i.p ? "UTM 20S " + P.utm(i.p) + "\nhttps://www.google.com/maps/search/?api=1&query=" + i.p[0].toFixed(6) + "," + i.p[1].toFixed(6) : "sem localização"),
+        "*Ação prevista:* " + (String(r.acao || "").trim() || "não informada"));
+    }
+    if (fora.length) { T.push("", "🔴 *FORA DO PRAZO (" + fora.length + ")*"); fora.forEach(bloco); }
+    if (dentro.length) { T.push("", "🟢 *DENTRO DO PRAZO (" + dentro.length + ")*"); dentro.forEach(bloco); }
+    return T.join("\n");
+  }
+  async function enviarPendentes(L) {
+    if (!adm()) return negado("copiar a lista");
+    var t = textoPendentes(L), ok = false;
+    try { if (navigator.clipboard) { await navigator.clipboard.writeText(t); ok = true; } } catch (e) { /* tenta o modo antigo */ }
+    if (!ok) { var a = h("textarea", { value: t, style: "position:fixed;top:0;opacity:0" }); document.body.append(a); a.select(); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); }
+    snack(ok ? "Lista de " + plural(L.length, "pendente copiada", "pendentes copiada") + ". Cole no WhatsApp." : "Não consegui copiar neste aparelho.", null, 6000);
+  }
 
   /* ---------- relatório e planilha ---------- */
   function vis(r) { return Object.assign({}, r, { eq: tituloDe(r), alm: almDe(r.alm), tipo: tipoDe(r) }); }
@@ -1527,9 +1564,9 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 <div id="list"></div><div id="list2"></div></div>
 <div id="map"></div>
 <dialog id="dlg"><form method="dialog" onsubmit="return false"><h3 id="dt">Novo serviço</h3>
-<div class="row"><div><label>Alimentador</label><select id="fe"></select></div><div><label>Tipo de serviço</label><input id="ty" list="tys"></div></div>
-<datalist id="tys"><option>Poda</option><option>Troca de poste</option><option>Troca de transformador</option><option>Troca de chave fusível</option><option>Troca de religador</option><option>Troca de cabo</option><option>Manutenção preventiva</option><option>Inspeção</option><option>Reaperto</option><option>Ocorrência</option></datalist>
-<div class="row"><div><label>Data</label><input type="date" id="da"></div><div><label>Status</label><select id="st"><option>Programado</option><option>Em execução</option><option>Concluído</option></select></div><div><label>Equipe</label><select id="re"><option>LINHA VIVA</option><option>DEC (rede morta)</option></select></div></div>
+<div class="row"><div><label>Alimentador</label><select id="fe"></select></div><div><label>Tipo de serviço</label><select id="ty"></select></div></div>
+
+<div class="row"><div><label>Prazo</label><input type="date" id="da"><small id="daDica" style="display:block;color:var(--mut);margin-top:2px"></small></div><div><label>Status</label><select id="st"><option>Programado</option><option>Em execução</option><option>Concluído</option></select></div><div><label>Equipe</label><select id="re"><option>LINHA VIVA</option><option>DEC (rede morta)</option></select></div></div>
 <div class="row"><div><label>Equipamento (código)</label><input id="eq" placeholder="opcional"><small id="eqi" style="color:var(--mut)"></small></div><div><label>Coordenada UTM (X Y, zona 20S)</label><input id="co" placeholder="667212 8735220"><button type="button" onclick="(async()=>{const g=await parent.gpsAgora(30000);if(g){$('#co').value=fc(g.p);gmUpd()}})()" style="margin-top:4px">Usar onde estou</button></div></div>
 <div class="row"><div><label>Início</label><input type="time" id="hi"></div><div><label>Fim</label><input type="time" id="hf"></div></div><label>Material usado</label><input id="mt">
 <div class="gm" id="gm" style="display:none"><div class="row"><a id="gma" target="_blank" rel="noopener">Abrir no Google Maps ↗</a><a id="gsv" target="_blank" rel="noopener">Street View ↗</a><a id="gnv" target="_blank" rel="noopener">Navegar até aqui ↗</a></div></div>
@@ -1624,7 +1661,7 @@ function gmUpd(){if(!cur)return;const e=eqFind(nm($('#eq').value)),p=e?ll(e[1]):
  g.style.display='';$('#gma').href=gml(p);$('#gnv').href=nav(p);$('#gsv').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+p[0].toFixed(6)+','+p[1].toFixed(6);}
 function openForm(id,pre){if(!id&&!parent.ehAdmin())return toast('Só o administrador pode adicionar serviços.');const s=id?ST.services.find(x=>x.id==id):{id:uid(),f:pre?.f??0,ty:pre?.ty||'',da:pre?.da||iso(new Date()),st:'Programado',re:pre?.re||'',eq:pre?.eq||'',co:pre?.c||null,ob:pre?.ob||'',cr:pre?.cr,fo:[],ac:pre?.ac||[]};
  cur=JSON.parse(JSON.stringify(s));cur._new=!id;auto=!id&&pre?.f==null;map.closePopup();$('#dt').textContent=id?'Editar serviço':'Novo serviço';$('#del').style.display=id?'':'none';
- $('#fe').value=cur.f;$('#ty').value=cur.ty;$('#da').value=cur.da;$('#st').value=cur.st;$('#re').value=normEq(cur.re)||eqUlt();$('#eq').value=cur.eq;$('#co').value=fc(cur.co);$('#ob').value=cur.ob;cur.ac=cur.ac||[];$('#hi').value=cur.hi||'';$('#hf').value=cur.hf||'';$('#mt').value=cur.mt||'';$('#eq').oninput();phs();acr();$('#dlg').showModal();$('#dlg').scrollTop=0}
+ $('#fe').value=cur.f;tiposSel(cur.ty);$('#da').value=cur.da;if(!id&&cur.ty&&!pre?.da){const p=parent.prazoDe(cur.ty);if(p)$('#da').value=p}$('#st').value=cur.st;$('#re').value=normEq(cur.re)||eqUlt();$('#eq').value=cur.eq;$('#co').value=fc(cur.co);$('#ob').value=cur.ob;cur.ac=cur.ac||[];$('#hi').value=cur.hi||'';$('#hf').value=cur.hf||'';$('#mt').value=cur.mt||'';$('#eq').oninput();phs();acr();$('#dlg').showModal();$('#dlg').scrollTop=0}
 function phs(){setTimeout(gmUpd);$('#phs').innerHTML=cur.fo.map((f,i)=>`<div class="ph"><img src="${f.url}"><div class="i"><small>${esc(f.nome)} · ${f.org||'manual'}</small><select onchange="cur.fo[${i}].tag=this.value">${['Antes','Durante','Depois'].map(t=>`<option ${f.tag==t?'selected':''}>${t}</option>`).join('')}</select><input value="${fc(f.c)}" placeholder="X Y (UTM)" onchange="setC(${i},this.value)"><small id="h${i}">${f.h||''}</small></div><button type="button" class="d" onclick="cur.fo.splice(${i},1);phs()">✕</button></div>`).join('')}
 function hint(f,i){if(!f.c){f.h='sem coordenada';return}const n=near(...f.c);f.h=n?`a ${n.d} m da rede · ${F[n.f]}`:'longe da rede';f.n=n;if(auto&&n&&n.d<400)$('#fe').value=n.f}
 function setC(i,v){const f=cur.fo[i];f.c=pc(v);f.org=f.c?'manual':'';hint(f,i);phs()}
@@ -1650,8 +1687,10 @@ function acr(){$('#acs').innerHTML=cur.ac.map((a,i)=>`<div class="ck"><input typ
 function addAc(){const t=$('#nac').value.trim();if(t){cur.ac.push({t,ok:false});$('#nac').value='';acr()}}
 const pt=s=>s.fo.find(f=>f.c)?.c||sPos(s),hoje=()=>{$('#fd').value=iso(new Date());render()};
 async function nxt(id){const s=ST.services.find(x=>x.id==id),o=['Programado','Em execução','Concluído'],t=new Date().toTimeString().slice(0,5),i=o.indexOf(s.st),antes=i==2;if(i==1&&s.cr!=null)return parent.concluirLinha(s.cr);if(i==2)s.st=o[0];else{s.st=o[i+1];if(s.st==o[1]&&!s.hi)s.hi=t;if(s.st==o[2]&&!s.hf)s.hf=t}toca(s);await save();render();avisa(s,antes);parent.cron().atualizar()}
-const TPL={'Poda':['Sinalizar e isolar a área','Podar galhos próximos à rede','Remover resíduos','Fotografar antes e depois'],'Troca de poste':['Sinalizar e isolar a área','Manobra e desenergização','Retirar poste antigo','Instalar poste novo','Religar e testar','Fotografar antes e depois'],'Troca de transformador':['Manobra e desenergização','Aterramento temporário','Substituir transformador','Medição de tensão e corrente','Religar','Registrar série/placa do novo'],'Troca de chave fusível':['Manobra e desenergização','Substituir chave/elo','Conferir elo e conexões','Religar'],'Troca de religador':['Manobra / by-pass','Substituir religador','Parametrizar e ajustar','Testar e religar'],'Troca de cabo':['Isolar e desenergizar','Substituir cabo','Conferir conexões','Religar'],'Manutenção preventiva':['Inspeção visual','Reaperto de conexões','Limpeza e ajustes','Medição de tensão e corrente'],'Inspeção':['Inspeção de circuito','Registrar anomalias','Fotografar pontos críticos'],'Reaperto':['Reaperto de conexões','Verificar espaçadores','Medição de tensão e corrente'],'Ocorrência':['Localizar defeito','Isolar trecho','Reparar','Religar e testar']};
-$('#ty').onchange=()=>{const t=TPL[$('#ty').value.trim()];if(t&&cur&&!cur.ac.length){cur.ac=t.map(x=>({t:x,ok:false}));acr()}};
+const TPL={'Poda BT':['Sinalizar e isolar a área','Podar galhos próximos à rede BT','Remover resíduos','Fotografar antes e depois'],'Poda MT':['Sinalizar e isolar a área','Manobra (se necessário)','Podar galhos próximos à rede MT','Remover resíduos','Fotografar antes e depois'],'Troca de chave faca':['Manobra e desenergização','Aterramento temporário','Substituir chave faca','Religar e testar','Fotografar antes e depois'],'Troca de cruzeta precária':['Sinalizar e isolar a área','Manobra e desenergização','Substituir cruzeta','Religar e testar','Fotografar antes e depois'],'Troca de cruzeta risco médio':['Sinalizar e isolar a área','Manobra e desenergização','Substituir cruzeta','Religar e testar','Fotografar antes e depois'],'Poda':['Sinalizar e isolar a área','Podar galhos próximos à rede','Remover resíduos','Fotografar antes e depois'],'Troca de poste':['Sinalizar e isolar a área','Manobra e desenergização','Retirar poste antigo','Instalar poste novo','Religar e testar','Fotografar antes e depois'],'Troca de transformador':['Manobra e desenergização','Aterramento temporário','Substituir transformador','Medição de tensão e corrente','Religar','Registrar série/placa do novo'],'Troca de chave fusível':['Manobra e desenergização','Substituir chave/elo','Conferir elo e conexões','Religar'],'Troca de religador':['Manobra / by-pass','Substituir religador','Parametrizar e ajustar','Testar e religar'],'Troca de cabo':['Isolar e desenergizar','Substituir cabo','Conferir conexões','Religar'],'Manutenção preventiva':['Inspeção visual','Reaperto de conexões','Limpeza e ajustes','Medição de tensão e corrente'],'Inspeção':['Inspeção de circuito','Registrar anomalias','Fotografar pontos críticos'],'Reaperto':['Reaperto de conexões','Verificar espaçadores','Medição de tensão e corrente'],'Ocorrência':['Localizar defeito','Isolar trecho','Reparar','Religar e testar']};
+function tiposSel(atual){const L=parent.PRAZOS.map(p=>p[0]);$('#ty').innerHTML='<option value="">Escolha o tipo de serviço</option>'+L.map(t=>`<option>${esc(t)}</option>`).join('')+(atual&&!L.includes(atual)?`<option>${esc(atual)}</option>`:'');$('#ty').value=atual||'';dicaPrazo()}
+function dicaPrazo(){const n=parent.diasDe($('#ty').value);$('#daDica').textContent=n!=null?'Prazo padrão: '+n+' dias após a abertura.':''}
+$('#ty').onchange=()=>{const v=$('#ty').value,t=TPL[v];if(t&&cur&&!cur.ac.length){cur.ac=t.map(x=>({t:x,ok:false}));acr()}const p=parent.prazoDe(v,cur&&cur.criado);if(p)$('#da').value=p;dicaPrazo()};
 $('#rfe').innerHTML='<option value="">Todos</option>'+F.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 const rsel=()=>{const f=$('#rfe').value,a=$('#rde').value,b=$('#rat').value;return ST.services.filter(s=>(f===''||s.f==f)&&(!a||(s.da||'')>=a)&&(!b||(s.da||'')<=b)).sort((x,y)=>x.f-y.f||(x.da||'').localeCompare(y.da||''))};
 function rel(){const R=rsel();if(!R.length)return toast('Nenhum serviço no filtro.');const fd=d=>d?d.split('-').reverse().join('/'):'—';
@@ -1686,8 +1725,8 @@ function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#
  $('#list2').innerHTML=R.map(r=>`<div class="it" onclick="parent.verNoMapa('${r.id}')"><b>${esc(r.eq)||'Sem identificação'}</b><span class="bd" style="background:${r.done?'#2e9e5b':'#8a6a00'}">${r.done?'Concluído':'A fazer'}</span><br><small>${[esc(r.alm),r.date?r.date.split('-').reverse().join('/'):'sem data',esc(r.equipe)].filter(Boolean).join(' · ')}</small><br><small><a href="#" onclick="event.stopPropagation();parent.verNoCron('${r.id}');return false" style="color:var(--pri)">editar</a> <button onclick="event.stopPropagation();parent.concluirLinha('${r.id}')" style="padding:2px 8px;font-size:12px;float:right">${r.done?'↺ Reabrir':'✔ Concluir'}</button></small></div>`).join('')||($('#list').innerHTML?'':'<div class="it"><small>Nada com esses filtros.</small></div>')}
 function posServ(s){return pt(s)}
 let _g;function gravaLeve(){clearTimeout(_g);_g=setTimeout(save,400)}
-function linhaDoServico(s){const p=pt(s);return{date:s.da||'',eq:s.eq||(/^Reincidência/.test(s.ty)?'':s.ty)||'',alm:F[s.f],equipe:s.re||'',coord:p?fc(p):'',obs:s.ob||'',acao:(s.ac||[]).map(a=>a.t).join(', ')}}
-function linhaEditada(r){const s=servicoDe(r.id);if(!s)return;const i=crInfo(r),f=F.indexOf(String(r.alm||'').replace(/^cac[\s-]*0*(\d{1,2})$/i,(x,n)=>'CAC-'+n.padStart(2,'0')));s.da=r.date;s.re=r.equipe;s.ob=r.obs;if(f>=0)s.f=f;if(eqFind(r.eq))s.eq=r.eq;else if(r.eq&&!/^Reincidência/.test(s.ty)){s.ty=r.eq;s.eq=''}
+function linhaDoServico(s){const p=pt(s);return{servico:parent.diasDe(s.ty)!=null?s.ty:'',date:s.da||'',eq:s.eq||(/^Reincidência/.test(s.ty)?'':s.ty)||'',alm:F[s.f],equipe:s.re||'',coord:p?fc(p):'',obs:s.ob||'',acao:(s.ac||[]).map(a=>a.t).join(', ')}}
+function linhaEditada(r){const s=servicoDe(r.id);if(!s)return;if(r.servico)s.ty=r.servico;const i=crInfo(r),f=F.indexOf(String(r.alm||'').replace(/^cac[\s-]*0*(\d{1,2})$/i,(x,n)=>'CAC-'+n.padStart(2,'0')));s.da=r.date;s.re=r.equipe;s.ob=r.obs;if(f>=0)s.f=f;if(eqFind(r.eq))s.eq=r.eq;else if(r.eq&&!/^Reincidência/.test(s.ty)){s.ty=r.eq;s.eq=''}
  if(!i.ruim&&fc(s.co)!==fc(pc(r.coord)))s.co=pc(r.coord);toca(s);gravaLeve();render()}
 function linhaExcluida(id){const L=ST.services.filter(s=>s.cr!=null&&s.cr==id);if(L.length){L.forEach(s=>{ST.del[s.id]=Date.now();parent.marcar('s'+s.id)});ST.services=ST.services.filter(s=>!L.includes(s));gravaLeve();render()}return L}
 function servicosVoltam(L){L.forEach(s=>{delete ST.del[s.id];toca(s);ST.services.push(s)});gravaLeve();render()}
@@ -1698,7 +1737,7 @@ function crAll(){const m=crl.getLayers();if(!m.length)return;map.fitBounds(L.fea
 function mapaLinha(id){const r=CR.find(r=>r.id==id),p=r&&crPos(r);if(!p)return false;$('#crc').checked=true;if(r.done)$('#crd').checked=true;drawCron();if(innerWidth<=800&&!$('#side').classList.contains('min'))painel();map.invalidateSize({animate:false});map.setView(p,17,{animate:false});CRM.get(String(id))?.openPopup();return true}
 function servicoDe(id){return ST.services.find(s=>s.cr!=null&&s.cr==id)}
 function crSrv(r){const j=servicoDe(r.id);if(j)return openForm(j.id);if(!parent.ehAdmin())return toast('Só o administrador pode adicionar serviços.');const i=crInfo(r),f=F.indexOf(i.alm);
- openForm(null,{f:f<0?undefined:f,c:pc(r.coord)&&!i.ruim?i.p:null,eq:eqFind(r.eq)?r.eq:'',ty:/^poda/i.test(r.eq)?'Poda':'Reincidência – '+(r.eq||r.tipo),da:r.date,re:r.equipe,ob:r.obs,cr:r.id,ac:(r.acao||'').split(/,\s*(?![^(]*\))/).filter(Boolean).map(t=>({t,ok:false}))})}
+ openForm(null,{f:f<0?undefined:f,c:pc(r.coord)&&!i.ruim?i.p:null,eq:eqFind(r.eq)?r.eq:'',ty:r.servico||(/^poda/i.test(r.eq)?'Poda BT':''),da:r.date,re:r.equipe,ob:r.obs,cr:r.id,ac:(r.acao||'').split(/,\s*(?![^(]*\))/).filter(Boolean).map(t=>({t,ok:false}))})}
 async function linhaMudou(id,feito){let n=0;ST.services.forEach(s=>{if(s.cr!=null&&s.cr==id&&(s.st=='Concluído')!=feito){s.st=feito?'Concluído':'Em execução';if(feito&&!s.hf)s.hf=new Date().toTimeString().slice(0,5);toca(s);n++}});if(n){await save();render()}}
 $('#crc').onchange=$('#crd').onchange=()=>{render();drawCron()};
 function getSnap(){return{services:ST.services,del:ST.del||{}}}
@@ -1868,7 +1907,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('33')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('34')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
@@ -1964,6 +2003,10 @@ async function carregaRede(online){if(!REDE_EXTERNA)return;
 /* iPhone: instruções para instalar */
 function avisoIOS(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  $('#lgIOS').hidden=!(ios&&WEB&&!navigator.standalone)}
+/* prazo padrão por tipo de serviço (dias corridos a partir da abertura) */
+window.PRAZOS=[['Poda BT',10],['Poda MT',10],['Troca de chave fusível',5],['Troca de chave faca',15],['Troca de cabo',5],['Manutenção preventiva',15],['Troca de cruzeta precária',3],['Troca de cruzeta risco médio',15]];
+function diasDe(t){const x=PRAZOS.find(p=>p[0]===t);return x?x[1]:null}
+function prazoDe(t,base){const n=diasDe(t);if(n==null)return null;const d=base?new Date(base):new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* GPS compartilhado pelas duas abas */
 let GPS=null,gw=null;
 function gpsGuarda(q){GPS={p:[q.coords.latitude,q.coords.longitude],acc:Math.round(q.coords.accuracy),t:Date.now()};try{mapa().gpsMudou(GPS)}catch(e){}}
