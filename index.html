@@ -71,7 +71,7 @@ dialog input{display:block;width:100%;box-sizing:border-box;font-size:20px;lette
  <p id="pErr" role="alert"></p><div class="af"><button type="button" class="d" id="pDel">Excluir</button><button type="button" id="pX">Cancelar</button><button type="submit" class="p">Salvar</button></div></form></dialog>
 <dialog id="dEu"><h3 id="euN"></h3><p id="euI"></p><form id="euF" hidden><label>Senha atual<input id="euA" type="password"></label><label>Nova senha<input id="euP" type="password" autocomplete="new-password"></label><label>Repita a nova senha<input id="euP2" type="password" autocomplete="new-password"></label><p id="euE" role="alert"></p><div class="af"><button type="button" id="euFX">Cancelar</button><button type="submit" class="p">Salvar senha</button></div></form>
  <p id="euNv"></p><div class="af" id="euNvB"><button type="button" id="euSync">Sincronizar agora</button><button type="button" id="euRe" hidden>Entrar de novo</button><button type="button" id="euNovo" hidden>Baixar versão nova</button></div>
- <div class="af" id="euB"><button type="button" id="euTroca">Trocar minha senha</button><button type="button" id="euSai">Sair</button><button type="button" class="p" id="euX">Fechar</button></div></dialog><div id="msg" role="status"></div>
+ <div class="af" id="euB"><button type="button" id="euTroca">Trocar minha senha</button><button type="button" id="euSai">Sair</button><button type="button" class="p" id="euX">Voltar</button></div></dialog><div id="msg" role="status"></div>
 <script type="text/plain" id="tpl-cron"><!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="format-detection" content="telephone=no">
 <title>Cronograma de reincidência — CAC-DEC53</title><style>:root{--bg:#eef1f4;--surface:#fff;--ink:#17222e;--ink-soft:#55626f;--line:#d3d9df;--accent:#ee7203;--accent-ink:#2a1400;--focus:#0e4c86;--rlca:#7b4fb8;--ptca:#a86208;--cfrca:#0e6ea8;--cfca:#2a7d47;--outros:#5d6a76;--late:#b3301f;--ok:#22703d;--done-bg:#e6f3ea}
@@ -457,7 +457,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var cri = "Criado por: " + (r.criadoPor || "não registrado (atividade anterior ao app)");
     if (r.criadoEm) { var dc = new Date(r.criadoEm); cri += " em " + P.dataHora(dc); }
     ed.append(h("div", { class: "w6 dica", style: "margin-top:-4px" }, cri));
-    ed.append(h("div", { class: "w6 fim" }, h("button", { type: "button", onclick: function () { fechar(); } }, "Fechar"),
+    ed.append(h("div", { class: "w6 fim" }, h("button", { type: "button", onclick: function () { fechar(); } }, "Voltar"),
       r.done && h("button", { type: "button", class: "zap", onclick: function () { fechamento(r.id); } }, "Enviar no WhatsApp"),
       h("button", { type: "button", class: chama("temServico", r.id) ? null : "so-adm", onclick: function () { chama("servicoDaLinha", r.id); } }, chama("temServico", r.id) ? "Abrir serviço no mapa" : "Criar serviço no mapa"),
       h("button", { type: "button", onclick: function () { gerarEBaixar([vis(r)], "Relatório individual — " + (tituloDe(r) || "equipamento"), "Relatorio_" + slug(r.eq) + "_" + stampHoje() + ".html", "pdf"); } }, "Relatório PDF"),
@@ -509,12 +509,18 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     $("fimS").textContent = [tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
     $("fimD").value = r.done ? r.feitoEm || "" : hojeISO(); $("fimH").value = r.done ? r.feitoAs || "" : agora();
     $("fimE").value = EQUIPES.indexOf(normEq(r.equipe)) >= 0 ? normEq(r.equipe) : EQUIPE_PADRAO; $("fimO").value = r.obs || ""; $("fimA").textContent = "";
-    fimFotos(); fimBotoes(); if (!r.done) P.gpsAgora(60000).then(function (g) { if (fim && fim.r === r) fim.g = g; }); $("dFim").showModal(); $("dFim").scrollTop = 0; $("fimO").focus();
+    fimFotos(); fimBotoes(); preparaRel(); if (!r.done) P.gpsAgora(60000).then(function (g) { if (fim && fim.r === r) fim.g = g; }); $("dFim").showModal(); $("dFim").scrollTop = 0; $("fimO").focus();
   }
+  /* relatório JPEG da atividade, preparado com antecedência (o iPhone só compartilha logo após o toque) */
+  function relDe(r) { return Object.assign({}, r, { done: true, feitoEm: $("fimD").value, feitoAs: $("fimH").value, equipe: $("fimE").value, obs: $("fimO").value }); }
+  function assinatura(r) { return JSON.stringify([$("fimD").value, $("fimH").value, $("fimE").value, $("fimO").value, r.fotos.length, (chama("fotosServico", r.id) || []).length]); }
+  function gerarRel(r) { return gerarEBaixar([vis(relDe(r))], "Relatório individual — " + (tituloDe(r) || "equipamento"), "Relatorio_" + slug(r.eq) + "_" + stampHoje() + ".html", "arquivos"); }
+  var relT;
+  function preparaRel() { if (!fim) return; clearTimeout(relT); var f = fim; relT = setTimeout(async function () { var a = assinatura(f.r), fs = await gerarRel(f.r); if (fim === f && assinatura(f.r) === a) { f.rel = { a: a, files: fs }; fimBotoes(); } }, 400); }
   function fimBotoes() {
-    var r = fim.r, n = fotosDe(r).length, z = $("fimZ");
-    z.textContent = fim.de ? "Enviar fotos " + (fim.de + 1) + " a " + Math.min(n, fim.de + LOTE) + " de " + n : r.done ? "Enviar no WhatsApp" : "Concluir e enviar no WhatsApp";
-    $("fimC").hidden = r.done; $("fimC").style.display = r.done ? "none" : ""; $("fimX").textContent = r.done ? "Fechar" : "Cancelar";
+    var r = fim.r, n = fim.n || fotosDe(r).length + 1, z = $("fimZ");
+    z.textContent = fim.de ? "Enviar arquivos " + (fim.de + 1) + " a " + Math.min(n, fim.de + LOTE) + " de " + n : r.done ? "Enviar no WhatsApp" : "Concluir e enviar no WhatsApp";
+    $("fimC").hidden = r.done; $("fimC").style.display = r.done ? "none" : ""; $("fimX").textContent = r.done ? "Voltar" : "Cancelar";
   }
   function fimFotos() {
     var r = fim.r, g = $("fimF"), ex = chama("fotosServico", r.id) || []; g.textContent = "";
@@ -525,7 +531,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
       i.addEventListener("change", async function () { var fs = [].slice.call(i.files), ruins = 0, atual = fim; for (var k = 0; k < fs.length; k++) { $("fimA").textContent = "Gravando a localização na foto…"; var u = await comprimir(fs[k], r, b[1]); if (u) { r.fotos.push(u); salvar(r); } else ruins++; } if (fim !== atual) return; fim.de = 0; fimFotos(); fimBotoes(); $("fimA").textContent = ruins ? "Não consegui ler " + plural(ruins, "foto", "fotos") + ". Use JPG ou PNG." : ""; });
       g.append(h("label", { class: "btn add" }, b[0], i));
     });
-    var n = r.fotos.length + ex.length; $("fimFT").textContent = n ? "Fotos (" + n + ")" : "Fotos (nenhuma)";
+    var n = r.fotos.length + ex.length; $("fimFT").textContent = n ? "Fotos (" + n + ")" : "Fotos (nenhuma)"; preparaRel();
   }
   function fimGravar() {
     var r = fim.r; if (!r.done) { concluir(r.id, true, true); var eu = chama("usuario"); if (eu) r.feitoPor = eu.nome + " (" + eu.mat + ")"; if (fim.g) r.feitoGps = P.utm(fim.g.p) + (fim.g.acc ? " (±" + fim.g.acc + " m)" : ""); }
@@ -534,12 +540,15 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     render(); return r;
   }
   function fimDesfazer(r, antes, txt) { snack((tituloDe(r) || "Item") + txt, [["Desfazer", function () { volta(r, antes); render(); }]]); }
-  function enviarZap() {
-    var ja = fim.r.done, r = fimGravar(), txt = textoZap(r), todas = fotosDe(r), de = fim.de, lote = [], f = fim, aviso = $("fimA");
+  async function enviarZap() {
+    var f = fim, a0 = assinatura(f.r), rel = f.rel && f.rel.a === a0 ? f.rel.files : null;
+    if (!rel) { $("fimA").textContent = "Preparando o relatório…"; rel = await gerarRel(f.r); if (fim !== f) return; f.rel = { a: a0, files: rel }; }
+    var ja = f.r.done, r = fimGravar(), txt = textoZap(r), todas = fotosDe(r), de = f.de, lote = [], aviso = $("fimA"), anexos = [];
     if (!ja) { $("fimT").textContent = "Atividade concluída"; }
-    try { lote = todas.slice(de, de + LOTE).map(function (s, i) { return arquivo(s, r, de + i); }); } catch (e) { console.error(e); }
+    try { anexos = rel.concat(todas.map(function (s, i) { return arquivo(s, r, i); })); lote = anexos.slice(de, de + LOTE); } catch (e) { console.error(e); }
+    f.n = anexos.length;
     var dados = lote.length ? { files: lote } : {}; if (!de) dados.text = txt;
-    function depois() { if (fim !== f) return; var fica = de + lote.length; f.de = fica < todas.length ? fica : 0; fimBotoes(); aviso.textContent = f.de ? "O navegador envia até " + LOTE + " fotos por vez. Toque de novo para mandar o restante." : "No WhatsApp, confira e toque em enviar. O texto também ficou copiado: se ele não aparecer junto das fotos, é só colar."; }
+    function depois() { if (fim !== f) return; var fica = de + lote.length; f.de = fica < anexos.length ? fica : 0; fimBotoes(); aviso.textContent = f.de ? "O navegador envia até " + LOTE + " arquivos por vez. Toque de novo para mandar o restante." : "No WhatsApp, confira e toque em enviar. Vai o relatório JPEG e as fotos. O texto também ficou copiado: se ele não aparecer junto, é só colar."; }
     if (navigator.share && (lote.length ? navigator.canShare && navigator.canShare({ files: lote }) : (window.parent.__app || /Android|iPhone|iPad/i.test(navigator.userAgent)))) {
       navigator.share(dados).then(depois).catch(function (e) { if (e && e.name === "AbortError") { fimBotoes(); aviso.textContent = "Envio cancelado. A atividade continua concluída."; } else semShare(); });
       if (!de) copiar(txt); fimBotoes(); return;
@@ -547,12 +556,13 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     semShare();
     function semShare() {
       copiar(txt); window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
-      todas.forEach(function (s, i) { setTimeout(function () { var u = URL.createObjectURL(arquivo(s, r, i)), a = h("a", { href: u, download: slug(r.eq || "atividade") + "_foto_" + (i + 1) + ".jpg" }); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }, 300 * i); });
+      anexos.forEach(function (fl, i) { setTimeout(function () { var u = URL.createObjectURL(fl), a = h("a", { href: u, download: fl.name }); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }, 300 * i); });
       if (fim === f) { f.de = 0; fimBotoes(); }
-      aviso.textContent = todas.length ? "O WhatsApp abriu só com o texto, porque este navegador não anexa fotos. " + plural(todas.length, "foto foi baixada", "fotos foram baixadas") + ": anexe na conversa." : "O WhatsApp abriu com o texto. Escolha a conversa e envie.";
+      aviso.textContent = anexos.length ? "O WhatsApp abriu só com o texto, porque este navegador não anexa arquivos. " + (todas.length ? "O relatório e " + plural(todas.length, "foto", "fotos") + " foram baixados" : "O relatório foi baixado") + ": anexe na conversa." : "O WhatsApp abriu com o texto. Escolha a conversa e envie.";
     }
   }
   $("fimZ").addEventListener("click", enviarZap);
+  ["fimD", "fimH", "fimE", "fimO"].forEach(function (k) { $(k).addEventListener("input", preparaRel); $(k).addEventListener("change", preparaRel); });
   $("fimC").addEventListener("click", function () { var r = fim.r, antes = foto(r); fimGravar(); $("dFim").close(); fimDesfazer(r, antes, " concluído."); });
   $("fimX").addEventListener("click", function () { if (fim.r.done) fimGravar(); $("dFim").close(); });
   $("dFim").addEventListener("close", function () { fim = null; render(); });
@@ -561,8 +571,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   function vis(r) { return Object.assign({}, r, { eq: tituloDe(r), alm: almDe(r.alm), tipo: tipoDe(r) }); }
   function carregarImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
   async function gerarEBaixar(rows, titulo, filename, formato) {
-    formato = formato || "pdf";
-    saveMsg.textContent = "Gerando o relatório…"; saveMsg.className = "savemsg";
+    formato = formato || "pdf"; var soArq = formato === "arquivos"; if (soArq) formato = "jpg";
+    if (!soArq) saveMsg.textContent = "Gerando o relatório…"; saveMsg.className = "savemsg";
     try {
       if (!rows.length) { saveMsg.textContent = "Não há equipamentos para o relatório."; return; }
       var base = filename.replace(/\.html$/, "");
@@ -651,6 +661,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
         files.push(new File([blob], base + (pages.length > 1 ? "_p" + (pi + 1) : "") + ".jpg", { type: "image/jpeg" })); dims.push([W, H]);
       }
 
+      if (soArq) return files;
       if (formato === "pdf") files = [await pdfDe(files, dims, base + ".pdf")];
       if (navigator.canShare && navigator.canShare({ files: files })) {
         try { await navigator.share({ files: files, title: titulo }); saveMsg.textContent = "Relatório enviado para compartilhamento."; saveMsg.className = "savemsg ok"; return; }
@@ -666,6 +677,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
       saveMsg.textContent = (formato === "pdf" ? "Relatório baixado em PDF." : "Relatório baixado em JPEG (" + files.length + " arquivo" + (files.length > 1 ? "s" : "") + ").");
       saveMsg.className = "savemsg ok";
     } catch (err) {
+      if (soArq) return [];
       console.error(err);
       saveMsg.textContent = "Não foi possível gerar a imagem do relatório neste navegador."; saveMsg.className = "savemsg";
     }
@@ -1856,7 +1868,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('32')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('33')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
