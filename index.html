@@ -12,7 +12,7 @@ html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:15px
 button:focus-visible{outline:3px solid #6fb0ee;outline-offset:1px}
 #views{flex:1;position:relative;background:#fff;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c2733;color:#fff;padding:12px 16px;border-radius:8px;display:none;z-index:9;width:max-content;max-width:88vw}
-#tabs button{white-space:nowrap}@media(max-width:480px){#tabs{gap:3px;padding-left:4px;padding-right:4px}#tabs button{padding:0 9px;font-size:14px}#tabs #env{padding:0 10px;margin-left:3px}#tabs #eu{padding:0 9px}#eu span{display:none}}
+#tabs button{white-space:nowrap}@media(max-width:480px){#tabs{gap:2px;padding-left:3px;padding-right:3px}#tabs button{padding:0 7px;font-size:13px}#tabs #env{padding:0 10px;margin-left:3px}#tabs #eu{padding:0 9px}#eu span{display:none}}
 @media(prefers-color-scheme:dark){#tabs button.on{background:#10161d;color:#e6ebf2}#views{background:#10161d}}
 dialog{border:0;border-radius:10px;padding:18px;width:min(360px,92vw);font:15px system-ui,sans-serif}dialog::backdrop{background:#0009}dialog h3{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 10px;color:#555}#aE{color:#b3301f;font-weight:600;min-height:1em}
 dialog input{display:block;width:100%;box-sizing:border-box;font-size:20px;letter-spacing:.2em;padding:10px;margin-bottom:8px;border:1px solid #c4ccd6;border-radius:6px}.af{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.af button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #c4ccd6;background:#fff;font:600 15px system-ui,sans-serif}.af .p{background:#0d2b45;border-color:#0d2b45;color:#fff}
@@ -32,17 +32,28 @@ dialog input{display:block;width:100%;box-sizing:border-box;font-size:20px;lette
 .ini-t{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--ln);border-radius:8px;overflow:hidden;font:14px system-ui,sans-serif}.ini-t th,.ini-t td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}.ini-t th:first-child,.ini-t td:first-child{text-align:left}.ini-t th{font-size:12.5px;color:var(--ink2);font-weight:600}.ini-t tr:last-child td{border-bottom:0;font-weight:700}
 .ini-ir{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:8px;background:#0d2b45;color:#fff;font:600 16px system-ui,sans-serif}
 @media(max-width:560px){.ini-card{justify-content:center}}@media(prefers-color-scheme:dark){#vIni{background:#10161d;color:#e8edf2;--sf:#19222c;--ink2:#a3b0bc;--ln:#303d4a}.ini-ir{background:#cfe0ef;color:#0d2b45}}
+#vHis{position:absolute;inset:0;z-index:2;overflow:auto;background:#eef1f4;color:#17222e;--sf:#fff;--ink2:#55626f;--ln:#d3d9df}#vHis[hidden]{display:none}
+.hfil{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.hfil select,.hfil input{font:15px system-ui,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--sf);color:inherit;width:100%;box-sizing:border-box}
+#hRes{margin:10px 0 0}.hd{font-size:13px;font-weight:700;color:var(--ink2);margin:16px 0 6px}
+.hi{display:block;width:100%;text-align:left;background:var(--sf);color:inherit;border:1px solid var(--ln);border-left:5px solid var(--qc);border-radius:8px;padding:10px 12px;margin-bottom:7px;font:15px system-ui,sans-serif;cursor:pointer}
+.hi .eqb{display:inline-block;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--qc);color:#fff;font-size:12px;font-weight:800;line-height:20px}.hi .hp{display:block;font-size:14px;margin-top:3px}.hi .hp strong{color:#22703d}.hi .hp strong.nr{color:var(--ink2);font-weight:500}.hi .ho{display:block;font-size:13.5px;color:var(--ink2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.hfil{grid-template-columns:1fr 1fr}}
+@media(prefers-color-scheme:dark){#vHis{background:#10161d;color:#e8edf2;--sf:#19222c;--ink2:#a3b0bc;--ln:#303d4a}.hi .hp strong{color:#6fce91}}
 #vPes{position:absolute;inset:0;z-index:2;overflow:auto;background:#eef1f4;color:#17222e}#vPes[hidden]{display:none}.pw{max-width:820px;margin:0 auto;padding:14px 12px 60px}.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ph h2{flex:1;margin:0;font-size:20px}.ph .p{min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#0d2b45;color:#fff;font:600 15px system-ui,sans-serif}
 .pe{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #d3d9df;border-radius:8px;padding:10px 12px;margin-bottom:7px;cursor:pointer;width:100%;text-align:left;font:15px system-ui,sans-serif;color:#17222e}.pe b{display:block;font-size:16px}.pe small{color:#55626f}.pe .tg{margin-left:auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;background:#e6ebf0;white-space:nowrap}.pe .tg.a{background:#0d2b45;color:#fff}.pe.off{opacity:.55}
 @media(prefers-color-scheme:dark){#vPes{background:#10161d;color:#e8edf2}.pe{background:#19222c;border-color:#303d4a;color:#e8edf2}.pe .tg{background:#303d4a}#dPes input,#dPes select,#dEu input{background:#10161d;color:#e8edf2;border-color:#303d4a}}
 #eu[data-nv]::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#9aa8b5;border:2px solid #1d4466}#eu[data-nv=ok]::after{background:#3ccf74}#eu[data-nv=sinc]::after{background:#ffb067}#eu[data-nv=erro]::after,#eu[data-nv=login]::after{background:#ff6b57}#eu[data-nv=""]::after{display:none}#euNv{font-size:14px}
 </style></head><body>
-<div id="tabs"><button data-t="ini" onclick="ir('ini')">Início</button><button data-t="cron" class="on" onclick="ir('cron')">Cronograma</button><button data-t="mapa" onclick="ir('mapa')">Mapa</button><button data-t="pes" id="tPes" onclick="ir('pes')" hidden>Pessoas</button><button id="eu" onclick="meuMenu()" aria-label="Minha conta"></button></div>
+<div id="tabs"><button data-t="ini" onclick="ir('ini')">Início</button><button data-t="cron" class="on" onclick="ir('cron')">Cronograma</button><button data-t="mapa" onclick="ir('mapa')">Mapa</button><button data-t="his" id="tHis" onclick="ir('his')" hidden>Histórico</button><button data-t="pes" id="tPes" onclick="ir('pes')" hidden>Pessoas</button><button id="eu" onclick="meuMenu()" aria-label="Minha conta"></button></div>
 <div id="views"><div id="vIni" hidden><div class="pw"><div class="ph"><h2>Situação das atividades</h2><span class="dc" id="iniData"></span></div>
 <div class="ini-card"><svg id="pizza" viewBox="0 0 220 220" role="img" aria-labelledby="pizzaT"><title id="pizzaT"></title></svg><div id="iniLeg"></div></div>
 <div id="iniSync" role="status" style="color:#0e6ea8;font-size:14px;margin-top:8px"></div><div id="iniTip" role="status"></div>
 <h3 class="ini-h">Por equipe</h3><table class="ini-t"><thead><tr><th>Equipe</th><th>Fora do prazo</th><th>Pendentes</th><th id="iniThDone">Concluídas</th></tr></thead><tbody id="iniEq"></tbody></table>
-<button class="p ini-ir" onclick="ir('cron')">Abrir o cronograma</button></div></div><div id="vPes" hidden><div class="pw"><div class="ph"><h2>Pessoas com acesso</h2><button class="p" onclick="pesForm()">Cadastrar pessoa</button></div><p class="dc">Só quem está cadastrado e ativo entra no DEC-LV. Administradores também adicionam e excluem atividades, serviços e pessoas. As mudanças chegam às equipes pela planilha.</p><div id="pesLista"></div>
+<button class="p ini-ir" onclick="ir('cron')">Abrir o cronograma</button></div></div><div id="vHis" hidden><div class="pw"><div class="ph"><h2>Histórico de concluídas</h2></div>
+ <div class="hfil"><select id="hPer" aria-label="Período"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="" selected>Todo o período</option></select>
+ <select id="hEq" aria-label="Equipe"><option value="">Todas as equipes</option><option>LINHA VIVA</option><option>DEC (rede morta)</option></select>
+ <select id="hPes" aria-label="Quem concluiu"></select><input type="search" id="hQ" placeholder="Buscar" aria-label="Buscar no histórico"></div>
+ <p class="dc" id="hRes"></p><div id="hLista"></div></div></div><div id="vPes" hidden><div class="pw"><div class="ph"><h2>Pessoas com acesso</h2><button class="p" onclick="pesForm()">Cadastrar pessoa</button></div><p class="dc">Só quem está cadastrado e ativo entra no DEC-LV. Administradores também adicionam e excluem atividades, serviços e pessoas. As mudanças chegam às equipes pela planilha.</p><div id="pesLista"></div>
 <h2 style="margin-top:26px;font-size:17px">Planilha Google</h2><p class="dc">Endereço do script publicado na planilha (termina em /exec). Com ele, os celulares sincronizam sozinhos e recebem as versões novas do app.</p>
 <div class="ph"><input id="nvUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:0;font:15px system-ui,sans-serif;padding:10px;border:1px solid #c4ccd6;border-radius:6px;min-height:44px"><button class="p" onclick="salvaUrl()">Salvar</button></div><p class="dc" id="nvSt"></p></div></div></div>
 <div id="login"><form id="lgF" autocomplete="off"><div class="lg-marca">&#9889; DEC-LV</div><div id="lgIOS" hidden><b>Instale no iPhone:</b> toque em <b>Compartilhar</b> <span aria-hidden="true">&#11014;&#65039;</span> na barra do Safari e depois em <b>Adicionar à Tela de Início</b>. O DEC-LV abre em tela cheia, como um app.</div><h1 id="lgT">Entrar</h1><p id="lgS"></p>
@@ -135,11 +146,6 @@ button.zap{background:#137a43;border-color:#137a43;color:#fff}
 html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 @media(max-width:760px){#fOrd{grid-column:1/-1}}
 .it{border-left:5px solid var(--qc,var(--line))}.eqb{display:inline-block;vertical-align:3px;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--qc);color:#fff;font-size:12px;font-weight:800;line-height:20px;letter-spacing:.03em}
-#dHist{width:min(720px,96vw);max-height:92vh;padding:0}#dHist .hcab{position:sticky;top:0;background:var(--surface);display:flex;align-items:center;gap:10px;padding:14px 16px 8px;z-index:1}#dHist .hcab h3{flex:1;margin:0}
-.hfil{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px}#hRes{padding:8px 16px 0;margin:0;font-size:14px;color:var(--ink-soft)}#hLista{padding:6px 16px 16px}
-.hd{font-size:13px;font-weight:700;color:var(--ink-soft);margin:14px 0 6px}.hi{display:block;width:100%;text-align:left;white-space:normal;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--qc,var(--line));border-radius:8px;padding:9px 12px;margin-bottom:6px;font-weight:400;min-height:0}
-.hi b{font-size:15px}.hi .hp{display:block;font-size:14px;margin-top:2px}.hi .hp strong{color:var(--ok)}.hi .ho{display:block;font-size:13.5px;color:var(--ink-soft);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:760px){.hfil{grid-template-columns:1fr 1fr}#dHist{width:100vw;max-width:100vw;max-height:100vh;height:100vh;margin:0;border-radius:0}}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1>Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -151,7 +157,6 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
    <input type="search" id="busca" placeholder="Buscar código, equipe, observação" aria-label="Buscar">
    <button id="btnFiltros" type="button" aria-expanded="false">Filtros</button>
    <button id="btnAdd" type="button" class="so-adm">Novo</button>
-   <button id="btnHist" type="button" class="so-adm">Histórico</button>
 
   </div>
   <div id="filtros">
@@ -164,11 +169,6 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 </div>
 <div id="snack" role="status"></div>
 <div id="lightbox" role="dialog" aria-label="Foto ampliada"><img alt="Foto ampliada"></div>
-<dialog id="dHist" aria-labelledby="hT"><div class="hcab"><h3 id="hT">Histórico de concluídas</h3><button type="button" id="hX" aria-label="Fechar">Fechar</button></div>
- <div class="hfil"><select id="hPer" aria-label="Período"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="" selected>Todo o período</option></select>
- <select id="hEq" aria-label="Equipe"><option value="">Todas as equipes</option><option>LINHA VIVA</option><option>DEC (rede morta)</option></select>
- <select id="hPes" aria-label="Quem concluiu"></select><input type="search" id="hQ" placeholder="Buscar" aria-label="Buscar no histórico"></div>
- <p id="hRes"></p><div id="hLista"></div></dialog>
 <dialog id="dReag"><h3>Reagendar</h3><p id="dReagT"></p><label class="l" for="dReagD">Novo prazo</label><input type="date" id="dReagD"><div class="fim"><button type="button" id="dReagN">Cancelar</button><button type="button" class="p" id="dReagS">Reagendar</button></div></dialog>
 <dialog id="dFim"><h3 id="fimT"></h3><p id="fimS"></p>
  <div class="dois"><div><label class="l" for="fimD">Realizado em</label><input type="date" id="fimD"></div><div><label class="l" for="fimH">Hora</label><input type="time" id="fimH"></div></div>
@@ -556,36 +556,6 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   $("fimC").addEventListener("click", function () { var r = fim.r, antes = foto(r); fimGravar(); $("dFim").close(); fimDesfazer(r, antes, " concluído."); });
   $("fimX").addEventListener("click", function () { if (fim.r.done) fimGravar(); $("dFim").close(); });
   $("dFim").addEventListener("close", function () { fim = null; render(); });
-
-  /* ---------- histórico das concluídas (administrador) ---------- */
-  function quandoFeito(r) { return (r.feitoEm || "") + " " + (r.feitoAs || ""); }
-  function histRender() {
-    var per = $("hPer").value, eqf = $("hEq").value, pes = $("hPes").value, q = norm($("hQ").value), lim = per ? hojeISO(-Number(per)) : "";
-    var feitas = state.rows.filter(function (r) { return r.done; });
-    var quem = {}; feitas.forEach(function (r) { quem[r.feitoPor || "Não registrado"] = 1; });
-    var v = $("hPes").value; $("hPes").textContent = ""; $("hPes").append(h("option", { value: "" }, "Todas as pessoas"));
-    Object.keys(quem).sort().forEach(function (k) { $("hPes").append(h("option", { value: k }, k)); }); $("hPes").value = v; if ($("hPes").selectedIndex < 0) $("hPes").value = "";
-    var L = feitas.filter(function (r) {
-      return (!lim || (r.feitoEm || "") >= lim) && (!eqf || normEq(r.equipe) === eqf) && (!pes || (r.feitoPor || "Não registrado") === pes) &&
-        (!q || norm([r.eq, r.alm, almDe(r.alm), r.obs, r.feitoPor, r.equipe].join(" ")).indexOf(q) >= 0);
-    }).sort(function (a, b) { return quandoFeito(b).localeCompare(quandoFeito(a)); });
-    var sem = L.filter(function (r) { return !r.feitoEm; }).length;
-    $("hRes").textContent = plural(L.length, "atividade concluída", "atividades concluídas") + (lim ? " no período" : "") + (sem ? " (" + sem + " sem data registrada, no fim da lista)" : "") + ".";
-    var box = $("hLista"), ult = null; box.textContent = "";
-    if (!L.length) box.append(h("div", { class: "empty" }, "Nenhuma atividade concluída com esses filtros."));
-    L.forEach(function (r) {
-      var dia = r.feitoEm ? fmt(r.feitoEm) + " (" + weekday(r.feitoEm) + ")" : "Sem data registrada";
-      if (dia !== ult) { ult = dia; box.append(h("div", { class: "hd" }, dia)); }
-      var qi = eqInfo(r.equipe), fs = r.fotos.length;
-      box.append(h("button", { type: "button", class: "hi", style: "--qc:" + qi.c, onclick: function () { $("dHist").close(); situacao = "done"; ["busca", "fEquipe", "fAlm"].forEach(function (k) { $(k).value = ""; }); abrir(r.id); } },
-        qi.s && h("span", { class: "eqb", style: "--qc:" + qi.c }, qi.s), h("b", {}, tituloDe(r) || "Sem identificação"), almDe(r.alm) ? " · " + almDe(r.alm) : "",
-        h("span", { class: "hp" }, "Concluído por ", h("strong", { style: r.feitoPor ? null : "color:var(--ink-soft);font-weight:500" }, r.feitoPor || "não registrado"), r.feitoAs ? " às " + r.feitoAs : "", fs ? " · " + plural(fs, "foto", "fotos") : ""),
-        r.obs ? h("span", { class: "ho" }, r.obs) : null));
-    });
-  }
-  $("btnHist").addEventListener("click", function () { if (!adm()) return negado("ver o histórico"); fechar(true); render(); histRender(); $("dHist").showModal(); $("dHist").scrollTop = 0; });
-  $("hX").addEventListener("click", function () { $("dHist").close(); });
-  ["hPer", "hEq", "hPes"].forEach(function (k) { $(k).addEventListener("change", histRender); }); $("hQ").addEventListener("input", histRender);
 
   /* ---------- relatório e planilha ---------- */
   function vis(r) { return Object.assign({}, r, { eq: tituloDe(r), alm: almDe(r.alm), tipo: tipoDe(r) }); }
@@ -1770,11 +1740,11 @@ let IDS=null,_fl=false,_fT;
 function idsVisiveis(){return IDS}
 function filtroCron(o){IDS=new Set(o.ids);const so=_fl;clearTimeout(_fT);_fT=setTimeout(()=>{try{so?mapa().redesenha():mapa().aplicaFiltro(o)}catch(e){}},120)}
 function filtroMapa(o){_fl=true;try{cron().filtrar(o)}catch(e){}_fl=false}
-let _t;function cronMudou(){clearTimeout(_t);_t=setTimeout(()=>{empurrar();if(!$('#vIni').hidden)iniRender()},250)}
+let _t;function cronMudou(){clearTimeout(_t);_t=setTimeout(()=>{empurrar();if(!$('#vIni').hidden)iniRender();if(!$('#vHis').hidden)histRender()},250)}
 function empurrar(){try{mapa().mapaCron(cron().getState().rows)}catch(e){}}
 fC.addEventListener('load',aplicarAdm);function ligaMapa(){fM.addEventListener('load',()=>{aplicarAdm();empurrar();try{cron().atualizar()}catch(e){}})}ligaMapa();fC.addEventListener('load',empurrar);
 /* visibility (e não display) mantém o tamanho do mapa enquanto a outra aba está aberta */
-function ir(t){if(t=='pes'&&!ehAdmin())t='cron';document.querySelectorAll('#tabs [data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t==t);b.setAttribute('aria-current',b.dataset.t==t?'page':'false')});fM.style.visibility=t=='mapa'?'visible':'hidden';fC.style.visibility=t=='cron'?'visible':'hidden';$('#vPes').hidden=t!='pes';if(t=='pes')pesRender();$('#vIni').hidden=t!='ini';if(t=='ini')iniRender();
+function ir(t){if((t=='pes'||t=='his')&&!ehAdmin())t='cron';document.querySelectorAll('#tabs [data-t]').forEach(b=>{b.classList.toggle('on',b.dataset.t==t);b.setAttribute('aria-current',b.dataset.t==t?'page':'false')});fM.style.visibility=t=='mapa'?'visible':'hidden';fC.style.visibility=t=='cron'?'visible':'hidden';$('#vPes').hidden=t!='pes';if(t=='pes')pesRender();$('#vIni').hidden=t!='ini';if(t=='ini')iniRender();$('#vHis').hidden=t!='his';if(t=='his')histRender();
  if(t=='mapa'){clearTimeout(_t);empurrar()}try{history.replaceState(null,'','#'+t)}catch(e){}}
 
 /* acesso: só pessoas cadastradas entram; administradores adicionam e excluem.
@@ -1795,7 +1765,7 @@ function escolheUsuarios(a,b){const m=new Map();for(const u of[...((a&&a.lista)|
 function lista(){try{return((cron().getChave('usuarios')||{}).lista||[]).filter(u=>!u.removido)}catch(e){return[]}}
 function gravaUsr(put,del){const m=new Map(((cron().getChave('usuarios')||{}).lista||[]).map(u=>[u.mat,u])),t=Date.now();if(del)m.set(del,{mat:del,removido:true,at:t});if(put)m.set(put.mat,{...put,at:t});cron().setChave('usuarios',{lista:[...m.values()]})}
 function aplicarAdm(){try{if(!$('#vIni').hidden)iniRender()}catch(e){}for(const f of[fC,fM])try{f.contentDocument.documentElement.classList.toggle('adm',ehAdmin())}catch(e){}
- $('#tPes').hidden=!ehAdmin();if(!ehAdmin()&&$('#tPes').classList.contains('on'))ir('cron');
+ $('#tPes').hidden=$('#tHis').hidden=!ehAdmin();if(!ehAdmin()&&($('#tPes').classList.contains('on')||$('#tHis').classList.contains('on')))ir('cron');
  $('#eu').innerHTML=EU?'&#128100;<span> '+(EU.nome||EU.mat).split(' ')[0].replace(/[<&]/g,'')+'</span>':'';try{cron().atualizar();mapa().render()}catch(e){}}
 function telaLogin(forca,mat){avisoIOS();
  if(WEB&&!urlNuvem()){$('#login').hidden=false;$('#views').style.visibility='hidden';$('#lgT').textContent='Endereço em preparação';$('#lgS').textContent='Esta versão web ainda não está ligada à planilha. Use o app Android ou tente de novo mais tarde.';
@@ -1847,6 +1817,22 @@ function iniRender(){let rows;try{rows=cron().getState().rows}catch(e){return}co
  const eqs={};rows.forEach(r=>{const e=r.equipe||'Sem equipe';(eqs[e]=eqs[e]||[]).push(r)});
  $('#iniEq').innerHTML=Object.keys(eqs).sort().map(e=>{const c=contar(eqs[e]);const sg=/linha\s*viva/i.test(e)?['LV','#0e6ea8']:/dec|rede\s*morta/i.test(e)?['DEC','#8a4fbf']:null;return`<tr><td>${sg?`<b style="background:${sg[1]};color:#fff;border-radius:3px;padding:0 5px;font-size:11px;margin-right:6px">${sg[0]}</b>`:''}${esc1(e)}</td><td>${c.late}</td><td>${c.pend}</td><td>${c.done}</td></tr>`}).join('')+`<tr><td>Total</td><td>${n.late}</td><td>${n.pend}</td><td>${n.done}</td></tr>`}
 function verNoCron2(k){ir('cron');try{cron().situacao(k)}catch(e){}}
+/* aba Histórico (administrador): concluídas, quem e quando */
+const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
+function histRender(){let rows;try{rows=cron().getState().rows}catch(e){return}
+ const z=n=>String(n).padStart(2,'0'),isoD=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),per=$('#hPer').value,eqf=$('#hEq').value,pes=$('#hPes').value,q=$('#hQ').value.trim().toLowerCase();
+ let lim='';if(per){const d=new Date();d.setDate(d.getDate()-Number(per));lim=isoD(d)}
+ const nE=e=>/linha\s*viva/i.test(e||'')?'LINHA VIVA':/dec|rede\s*morta/i.test(e||'')?'DEC (rede morta)':e||'',feitas=rows.filter(r=>r.done),quem=[...new Set(feitas.map(r=>r.feitoPor||'Não registrado'))].sort();
+ const v=$('#hPes').value;$('#hPes').innerHTML='<option value="">Todas as pessoas</option>'+quem.map(k=>`<option>${esc1(k)}</option>`).join('');$('#hPes').value=quem.includes(v)?v:'';
+ const L=feitas.filter(r=>(!lim||(r.feitoEm||'')>=lim)&&(!eqf||nE(r.equipe)===eqf)&&(!pes||(r.feitoPor||'Não registrado')===pes)&&(!q||[r.eq,r.alm,r.obs,r.feitoPor,r.equipe].join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>((b.feitoEm||'')+(b.feitoAs||'')).localeCompare((a.feitoEm||'')+(a.feitoAs||'')));
+ const sem=L.filter(r=>!r.feitoEm).length;$('#hRes').textContent=L.length+(L.length===1?' atividade concluída':' atividades concluídas')+(lim?' no período':'')+(sem?` (${sem} sem data registrada, no fim)`:'')+'.';
+ let ult=null,h='';L.forEach(r=>{const dia=r.feitoEm?r.feitoEm.split('-').reverse().join('/')+' ('+DSEM[new Date(r.feitoEm+'T12:00').getDay()]+')':'Sem data registrada';
+  if(dia!==ult){ult=dia;h+=`<div class="hd">${dia}</div>`}
+  const lv=nE(r.equipe)==='LINHA VIVA',dc=nE(r.equipe)==='DEC (rede morta)',cor=lv?'#0e6ea8':dc?'#8a4fbf':'#c4ccd6',fs=(r.fotos||[]).length;
+  h+=`<button class="hi" style="--qc:${cor}" onclick="ir('cron');cron().mostrar('${String(r.id).replace(/'/g,'')}')">${lv||dc?`<span class="eqb">${lv?'LV':'DEC'}</span>`:''}<b>${esc1(r.eq||'Sem identificação')}</b>${r.alm?' · '+esc1(String(r.alm).trim().replace(/^cac[\s-]*0*(\d{1,2})$/i,(x,n)=>'CAC-'+n.padStart(2,'0'))):''}<span class="hp">Concluído por <strong${r.feitoPor?'':' class="nr"'}>${esc1(r.feitoPor||'não registrado')}</strong>${r.feitoAs?' às '+esc1(r.feitoAs):''}${fs?' · '+fs+(fs>1?' fotos':' foto'):''}</span>${r.obs?`<span class="ho">${esc1(r.obs)}</span>`:''}</button>`});
+ $('#hLista').innerHTML=h||'<p class="dc">Nenhuma atividade concluída com esses filtros.</p>'}
+['#hPer','#hEq','#hPes'].forEach(k=>$(k).onchange=histRender);$('#hQ').oninput=histRender;
 /* aba Pessoas */
 const esc1=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pesRender(){const L=[...lista()].sort((a,b)=>(b.ativo-a.ativo)||(a.perfil==='admin'?-1:1)-(b.perfil==='admin'?-1:1)||a.nome.localeCompare(b.nome));
@@ -1870,7 +1856,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('31')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('32')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */

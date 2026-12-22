@@ -1,4 +1,4 @@
-const C='declv-31';
+const C='declv-32';
 const ARQ=['./','./index.html','./manifest.webmanifest','./icone-180.png','./icone-192.png','./icone-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
