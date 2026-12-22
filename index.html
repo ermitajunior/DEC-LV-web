@@ -591,24 +591,27 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
 
   /* ---------- lista de pendentes em texto para o WhatsApp (administrador) ---------- */
   function textoPendentes(L) {
-    var hj = hojeISO(), fora = L.filter(function (r) { return r.date && r.date < hj; }), dentro = L.filter(function (r) { return !(r.date && r.date < hj); });
-    var ord = function (a, b) { return (a.date || "9999").localeCompare(b.date || "9999"); }; fora.sort(ord); dentro.sort(ord);
-    var fe = $("fEquipe").selectedOptions[0], fil = [fe && $("fEquipe").value ? fe.textContent : "", $("fAlm").value].filter(Boolean);
+    var hj = hojeISO(), fe = $("fEquipe").selectedOptions[0], fil = [fe && $("fEquipe").value ? fe.textContent : "", $("fAlm").value].filter(Boolean);
+    function sit(r) { return !r.date ? "sem" : r.date < hj ? "venc" : r.date === hj ? "hoje" : "prazo"; }
+    var BOL = { venc: "🔴", hoje: "🟡", prazo: "🟢", sem: "⚪" }, cont = { venc: 0, hoje: 0, prazo: 0, sem: 0 };
+    L.forEach(function (r) { cont[sit(r)]++; });
     var T = ["*PENDENTES DEC-LV — " + fmt(hj) + "*" + (fil.length ? " (" + fil.join(", ") + ")" : ""),
-      "🔴 " + fora.length + " fora do prazo   🟢 " + dentro.length + " no prazo   Total: " + L.length], n = 0;
-    function curta(t) { t = String(t || "").trim(); return t.length > 70 ? t.slice(0, 68).trim() + "…" : t; }
-    function bloco(r) {
-      var i = info(r), q = eqInfo(r.equipe), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
-      var pz = !r.date ? "sem prazo" : "prazo " + curto(r.date) + (dias > 0 ? " · " + plural(dias, "dia", "dias") + " atrasado" : dias === 0 ? " · vence hoje" : " · faltam " + plural(-dias, "dia", "dias"));
-      T.push("", (r.num ? "Nº " + r.num : (++n) + ".") + " *" + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " (" + almDe(r.alm) + ")" : ""));
-      T.push("Equipe: " + (q.s || normEq(r.equipe) || "não definida"));
-      T.push(pz.charAt(0).toUpperCase() + pz.slice(1));
-      T.push("UTM " + (i.p ? P.utm(i.p) : "sem localização"));
-      var ac = String(r.acao || "").trim(), acaoPropria = ac && ac !== ACAO && ac !== ACAO_PT;
-      if (r.servico || acaoPropria) T.push((r.servico ? r.servico + (acaoPropria ? ": " : "") : "") + (acaoPropria ? curta(ac) : ""));
-    }
-    if (fora.length) { T.push("", "━━━━━━━━━━━━", "🔴 *FORA DO PRAZO (" + fora.length + ")*"); fora.forEach(bloco); }
-    if (dentro.length) { T.push("", "━━━━━━━━━━━━", "🟢 *NO PRAZO (" + dentro.length + ")*"); dentro.forEach(bloco); }
+      "🔴 " + cont.venc + " vencidas   🟡 " + cont.hoje + " vencem hoje   🟢 " + cont.prazo + " no prazo" + (cont.sem ? "   ⚪ " + cont.sem + " sem prazo" : "")];
+    var grupos = [["LV", function (r) { return normEq(r.equipe) === EQUIPES[0]; }], ["DEC", function (r) { return normEq(r.equipe) === EQUIPES[1]; }],
+      ["SEM EQUIPE", function (r) { return EQUIPES.indexOf(normEq(r.equipe)) < 0; }]];
+    grupos.forEach(function (g) {
+      var G = L.filter(g[1]).sort(function (a, b) { return (a.date || "9999").localeCompare(b.date || "9999") || (a.num || 0) - (b.num || 0); });
+      if (!G.length) return;
+      var c = { venc: 0, hoje: 0, prazo: 0 }; G.forEach(function (r) { c[sit(r)] = (c[sit(r)] || 0) + 1; });
+      T.push("", "━━━━━━━━━━━━", "*EQUIPE " + g[0] + " (" + G.length + ")*  🔴 " + c.venc + "  🟡 " + c.hoje + "  🟢 " + c.prazo);
+      G.forEach(function (r) {
+        var i = info(r), st = sit(r), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
+        var pz = st === "sem" ? "Sem prazo" : "Prazo " + curto(r.date) + (st === "venc" ? " · vencida há " + plural(dias, "dia", "dias") : st === "hoje" ? " · vence hoje" : " · faltam " + plural(-dias, "dia", "dias"));
+        T.push("", BOL[st] + " " + (r.num ? "Nº " + r.num + " " : "") + "*" + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " (" + almDe(r.alm) + ")" : ""), pz, "UTM " + (i.p ? P.utm(i.p) : "sem localização"));
+        var ac = String(r.acao || "").trim(), acaoPropria = ac && ac !== ACAO && ac !== ACAO_PT;
+        if (r.servico || acaoPropria) T.push((r.servico ? r.servico + (acaoPropria ? ": " : "") : "") + (acaoPropria ? (ac.length > 70 ? ac.slice(0, 68).trim() + "…" : ac) : ""));
+      });
+    });
     return T.join("\n");
   }
   async function enviarPendentes(L) {
@@ -1922,7 +1925,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('38')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('39')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
