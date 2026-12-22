@@ -581,19 +581,22 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   function textoPendentes(L) {
     var hj = hojeISO(), fora = L.filter(function (r) { return r.date && r.date < hj; }), dentro = L.filter(function (r) { return !(r.date && r.date < hj); });
     var ord = function (a, b) { return (a.date || "9999").localeCompare(b.date || "9999"); }; fora.sort(ord); dentro.sort(ord);
-    var fe = $("fEquipe").selectedOptions[0], fil = [fe && $("fEquipe").value ? fe.textContent : "", $("fAlm").value, $("busca").value ? "busca: " + $("busca").value : ""].filter(Boolean);
-    var T = ["*ATIVIDADES PENDENTES — DEC-LV*", P.dataHora() + " · " + plural(L.length, "atividade", "atividades") + " (" + fora.length + " fora do prazo, " + dentro.length + " dentro do prazo)" + (fil.length ? "\nFiltro: " + fil.join(", ") : "")], n = 0;
+    var fe = $("fEquipe").selectedOptions[0], fil = [fe && $("fEquipe").value ? fe.textContent : "", $("fAlm").value].filter(Boolean);
+    var T = ["*PENDENTES DEC-LV — " + fmt(hj) + "*" + (fil.length ? " (" + fil.join(", ") + ")" : ""),
+      "🔴 " + fora.length + " fora do prazo   🟢 " + dentro.length + " no prazo   Total: " + L.length], n = 0;
+    function curta(t) { t = String(t || "").trim(); return t.length > 70 ? t.slice(0, 68).trim() + "…" : t; }
     function bloco(r) {
-      var i = info(r), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
-      var sit = !r.date ? "Sem prazo" : dias > 0 ? "*FORA DO PRAZO* (" + plural(dias, "dia", "dias") + " de atraso)" : dias === 0 ? "Dentro do prazo (vence hoje)" : "Dentro do prazo (faltam " + plural(-dias, "dia", "dias") + ")";
-      T.push("", "*" + (++n) + ". " + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " — " + almDe(r.alm) : ""),
-        "*Equipamento:* " + (tituloDe(r) || "Sem identificação") + (r.servico ? " · " + r.servico : ""),
-        "*Prazo:* " + (r.date ? fmt(r.date) : "sem prazo"), "*Situação:* " + sit, "*Equipe:* " + (r.equipe || "não definida"),
-        "*Coordenadas:* " + (i.p ? "UTM 20S " + P.utm(i.p) + "\nhttps://www.google.com/maps/search/?api=1&query=" + i.p[0].toFixed(6) + "," + i.p[1].toFixed(6) : "sem localização"),
-        "*Ação prevista:* " + (String(r.acao || "").trim() || "não informada"));
+      var i = info(r), q = eqInfo(r.equipe), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
+      var pz = !r.date ? "sem prazo" : "prazo " + curto(r.date) + (dias > 0 ? " · " + plural(dias, "dia", "dias") + " atrasado" : dias === 0 ? " · vence hoje" : " · faltam " + plural(-dias, "dia", "dias"));
+      T.push((++n) + ". *" + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " (" + almDe(r.alm) + ")" : "") + " · " + (q.s || r.equipe || "sem equipe"));
+      T.push("   " + pz);
+      T.push("   UTM " + (i.p ? P.utm(i.p) : "sem localização"));
+      var ac = String(r.acao || "").trim(), acaoPropria = ac && ac !== ACAO && ac !== ACAO_PT;
+      if (r.servico || acaoPropria) T.push("   " + (r.servico ? r.servico + (acaoPropria ? ": " : "") : "") + (acaoPropria ? curta(ac) : ""));
     }
-    if (fora.length) { T.push("", "🔴 *FORA DO PRAZO (" + fora.length + ")*"); fora.forEach(bloco); }
-    if (dentro.length) { T.push("", "🟢 *DENTRO DO PRAZO (" + dentro.length + ")*"); dentro.forEach(bloco); }
+    if (fora.length) { T.push("", "🔴 *FORA DO PRAZO*"); fora.forEach(bloco); }
+    if (dentro.length) { T.push("", "🟢 *NO PRAZO*"); dentro.forEach(bloco); }
+    T.push("", "LV = Linha viva · DEC = rede morta");
     return T.join("\n");
   }
   async function enviarPendentes(L) {
@@ -1907,7 +1910,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('34')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('35')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
