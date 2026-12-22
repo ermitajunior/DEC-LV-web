@@ -368,6 +368,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     if (!L.length) box.append(h("div", { class: "empty" }, nf ? "Nenhum item com esses filtros." : situacao === "done" ? "Nada concluído ainda." : "Nada a fazer por aqui."));
     var m = $("mostra"); m.hidden = !nf; m.textContent = "";
     if (nf) m.append("Mostrando " + L.length + " de " + state.rows.length, h("button", { type: "button", onclick: function () { ["busca", "fEquipe", "fAlm"].forEach(function (k) { $(k).value = ""; }); lembrar(); render(); } }, "Limpar filtros"));
+    var eqO = $("fEquipe").selectedOptions[0];
+    chama("filtroCron", { equipe: $("fEquipe").value && eqO ? eqO.textContent : "", alm: $("fAlm").value, busca: $("busca").value, ids: tela.map(function (r) { return String(r.id); }) });
     var nsel = ["fEquipe", "fAlm"].filter(function (k) { return $(k).value; }).length;
     $("btnFiltros").textContent = "Filtros" + (nsel ? " (" + nsel + ")" : "");
     var np = tela.filter(function (r) { return !r.done; }).length;
@@ -757,6 +759,12 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   window.__cron = {
     getState: function () { return state; }, save: async function () { clearTimeout(gT); gT = null; return gravar(); },
     pronto: function () { return pronto; },
+    filtrar: function (o) {
+      if ("busca" in o && document.activeElement !== $("busca")) $("busca").value = o.busca || "";
+      if ("alm" in o) { $("fAlm").value = o.alm || ""; if ($("fAlm").selectedIndex < 0) $("fAlm").value = ""; }
+      if ("equipe" in o) { $("fEquipe").value = norm(o.equipe); if ($("fEquipe").selectedIndex < 0) $("fEquipe").value = ""; }
+      lembrar(); if (aberto == null) render();
+    },
     situacao: function (k) { fechar(true); ["busca", "fEquipe", "fAlm"].forEach(function (x) { $(x).value = ""; }); situacao = k === "late" ? "late" : k === "done" ? "done" : "pend"; render(); window.scrollTo(0, 0); },
     ocupados: function () { return [aberto, fim && fim.r.id].filter(function (x) { return x != null; }); },
     mesclar: function (s) { s = limpa(s); if (!s) return; state = combinar(state, s, true); state.savedAt = Date.now(); clearTimeout(gT); gT = setTimeout(descarregar, 350); chama("cronMudou"); if (aberto == null) render(); else resumo(); },
@@ -1489,7 +1497,7 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 <div id="crs" style="font-size:13px;color:var(--mut);margin:4px 0">Aguardando o cronograma…</div><div class="row"><button onclick="crAll()">Enquadrar todos</button><button id="btnGps" onclick="ondeEstou()">Ligar localização</button></div><div id="gpsBox" hidden style="margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:8px;display:flex;gap:8px;align-items:center"><b id="gpsTxt" style="flex:1;font-variant-numeric:tabular-nums">…</b><button onclick="copiaUTM()" style="flex:none">Copiar</button></div></div>
 <details class="sec"><summary>Alimentadores</summary><div class="row" style="margin:6px 0"><button onclick="todosAl(true)">Mostrar todos</button><button onclick="todosAl(false)">Ocultar todos</button></div><div id="fl"></div></details>
 <details class="sec"><summary>Camadas do mapa</summary><label class="op"><input type="checkbox" id="eqc"> Equipamentos (aparecem com zoom 16 ou mais)</label><label class="op"><input type="checkbox" id="bgc" checked> Mapa de fundo (precisa de internet)</label></details>
-<div class="sec"><h3>Serviços e itens do cronograma</h3><div class="row"><select id="fs" aria-label="Status"><option value="">Todos os status</option><option>Programado</option><option>Em execução</option><option class="so-adm">Concluído</option></select><input id="ft" placeholder="Filtrar serviços" aria-label="Filtrar serviços"></div><div class="row" style="margin-top:6px"><input type="date" id="fd" aria-label="Data"><input id="fr" list="rps" placeholder="Responsável" aria-label="Responsável"><button onclick="hoje()" style="flex:none">Hoje</button><button onclick="['#fs','#ft','#fd','#fr'].forEach(s=>$(s).value='');render()" style="flex:none">Limpar</button></div><datalist id="rps"></datalist></div>
+<div class="sec"><h3>Serviços e itens do cronograma</h3><div class="row"><select id="fs" aria-label="Status"><option value="">Todos os status</option><option>Programado</option><option>Em execução</option><option class="so-adm">Concluído</option></select><input id="ft" placeholder="Filtrar serviços" aria-label="Filtrar serviços"></div><div class="row" style="margin-top:6px"><input type="date" id="fd" aria-label="Data"><input id="fr" list="rps" placeholder="Responsável" aria-label="Responsável"><button onclick="hoje()" style="flex:none">Hoje</button><button onclick="['#fs','#ft','#fd','#fr'].forEach(s=>$(s).value='');todosAl(true);parent.filtroMapa({busca:'',equipe:'',alm:''})" style="flex:none">Limpar</button></div><datalist id="rps"></datalist></div>
 <div id="list"></div><div id="list2"></div></div>
 <div id="map"></div>
 <dialog id="dlg"><form method="dialog" onsubmit="return false"><h3 id="dt">Novo serviço</h3>
@@ -1564,9 +1572,16 @@ function render(){$('#rps').innerHTML=[...new Set(ST.services.map(s=>s.re).filte
  const L_=shown();$('#list').innerHTML=L_.map(s=>`<div class="it" onclick="go('${s.id}')"><b>${esc(s.ty)||'Serviço'}</b><span class="bd" style="background:${SC[s.st]}">${s.st}</span><br><small>${F[s.f]} · ${s.da?s.da.split('-').reverse().join('/'):'sem data'}${s.eq?' · '+esc(s.eq):''} · 📷 ${s.fo.length}${s.ac?.length?' · ✔ '+s.ac.filter(a=>a.ok).length+'/'+s.ac.length:''}</small><br><small><a href="#" onclick="event.stopPropagation();openForm('${s.id}');return false" style="color:var(--pri)">editar</a> ${esc(s.re)} ${pt(s)?`<a target="_blank" onclick="event.stopPropagation()" href="${nav(pt(s))}" style="color:var(--pri)">navegar</a>`:''} <button onclick="event.stopPropagation();nxt('${s.id}')" style="padding:2px 8px;font-size:12px;float:right">${s.st=='Programado'?'▶ Iniciar':s.st=='Em execução'?'✔ Concluir':'↺ Reabrir'}</button></small></div>`).join('')||'';drawL2();
  mk.clearLayers();L_.forEach(s=>{const ic=()=>L.divIcon({html:`<div class="pin" style="background:${col(s.f)}">📷</div>`,className:'',iconSize:[26,26]}),pop=(f)=>`<div class="pop">${f?`<img src="${f.url}">`:''}<b>${esc(s.ty)}</b>${f?.tag?' ('+f.tag+')':''} · ${s.st}<br>${F[s.f]}${s.eq?' · '+esc(s.eq):''}<br><small>${esc(s.ob).slice(0,140)}</small><br><button onclick="openForm('${s.id}')">Abrir</button> ${(f?.c||sPos(s))?`<a target="_blank" href="${nav(f?.c||sPos(s))}">Navegar ↗</a>`:''}</div>`;
   let n=0;s.fo.forEach(f=>{if(f.c){n++;L.marker(f.c,{icon:ic()}).bindPopup(pop(f)).addTo(mk)}});const p=sPos(s);if(!n&&p&&!(s.cr!=null&&$('#crc').checked))L.marker(p,{icon:L.divIcon({html:`<div class="pin" style="background:${col(s.f)}">🔧</div>`,className:'',iconSize:[26,26]})}).bindPopup(pop()).addTo(mk)})}
-function tog(i,v){vis[i]=v;v?lines[i].addTo(map):map.removeLayer(lines[i]);render()}
+function tog(i,v){vis[i]=v;v?lines[i].addTo(map):map.removeLayer(lines[i]);render();avisaAlm()}
 function go(id){const s=ST.services.find(x=>x.id==id),p=s.fo.find(f=>f.c)?.c||sPos(s);p?map.flyTo(p,17):map.fitBounds(lines[s.f].getBounds())}
-['#fs','#ft','#fd','#fr'].forEach(s=>$(s).oninput=render);
+['#fs','#fd'].forEach(s=>$(s).oninput=render);$('#ft').oninput=()=>{render();parent.filtroMapa({busca:$('#ft').value})};$('#fr').oninput=()=>{render();parent.filtroMapa({equipe:$('#fr').value})};
+/* filtros ligados ao cronograma */
+let almF='';
+function avisaAlm(){const v=F.filter((n,i)=>vis[i]),a=v.length===1?v[0]:'';if(a===almF)return;almF=a;parent.filtroMapa({alm:a})}
+function aplicaFiltro(o){if(document.activeElement!==$('#ft'))$('#ft').value=o.busca||'';if(document.activeElement!==$('#fr'))$('#fr').value=o.equipe||'';
+ if((o.alm||'')!==almF){almF=o.alm||'';F.forEach((n,i)=>{const v=!almF||n===almF;if(v!==vis[i]){vis[i]=v;v?lines[i].addTo(map):map.removeLayer(lines[i])}});const i=F.indexOf(almF);if(i>=0)map.fitBounds(lines[i].getBounds(),{padding:[20,20]})}
+ render();drawCron()}
+function redesenha(){render();drawCron()}
 /* equipamentos */
 function drawEq(){eql.clearLayers();if(!$('#eqc').checked||map.getZoom()<16)return;const b=map.getBounds();let n=0;
  for(const e of E){const p=ll(e[1]);if(b.contains(p)&&vis[O[e[1]]]){L.circleMarker(p,{radius:5,color:KC[e[2]],weight:1,fillOpacity:.8}).bindTooltip(e[0]).on('click',()=>L.popup().setLatLng(p).setContent(`<b>${esc(e[0])}</b><br>${KN[e[2]]} · ${F[O[e[1]]]}<br><button class="so-adm" onclick="openForm(null,{f:${O[e[1]]},eq:'${esc(e[0])}'})">+ Serviço</button> <a target="_blank" href="${gml(ll(e[1]))}">Google Maps ↗</a> <a target="_blank" href="${nav(ll(e[1]))}">Navegar ↗</a> <a href="#" onclick="parent.verNoCron&&parent.verNoCron('${esc(e[0])}');return false">📅 Cronograma</a>`).openOn(map)).addTo(eql);if(++n>1500)break}}}
@@ -1634,14 +1649,14 @@ function utmTxt(p){return fc(p)}
 function sugerir(t){const k=nm(t);return E.filter(e=>nm(e[0]).includes(k)).slice(0,8).map(e=>e[0])}
 function drawCron(){const ab=[...CRM].find(([,k])=>k.isPopupOpen())?.[0];crl.clearLayers();CRM=new Map();const out=[];
  if($('#crc').checked){const hj=iso(new Date()),sd=$('#crd').checked&&parent.ehAdmin();
-  CR.forEach(r=>{if(r.done&&!sd)return;const p=crPos(r);if(!p){out.push(r.eq||'sem identificação');return}
+  const IDS=parent.idsVisiveis&&parent.idsVisiveis();CR.forEach(r=>{if(r.done&&!sd)return;if(IDS&&!IDS.has(String(r.id))&&!(r.done&&sd))return;const p=crPos(r);if(!p){out.push(r.eq||'sem identificação');return}
    const late=!r.done&&r.date&&r.date<hj,c=r.done?'#2e9e5b':late?'#c0392b':'#ee7203',q="'"+r.id+"'";
    const k=L.marker(p,{icon:L.divIcon({html:`<div class="pn" style="background:${c}"><span>${r.done?'✔':'📅'}</span></div>`,className:'',iconSize:[28,28],iconAnchor:[14,30],popupAnchor:[0,-28]}),zIndexOffset:500}).bindTooltip(esc(r.eq||'Sem identificação'))
     .bindPopup(`<b style="font-size:15px">${esc(r.eq||'Sem identificação')}</b><br>${[esc(r.alm),esc(r.equipe),+r.reinc?'Reincidência '+r.reinc:''].filter(Boolean).join(' · ')}<br><b style="color:${c}">${r.done?'Concluído':late?'Atrasado':'A fazer'}</b> · prazo ${r.date?r.date.split('-').reverse().join('/'):'sem data'}<br><small>UTM 20S: ${fc(p)}</small>${r.obs?'<br><small>'+esc(r.obs.slice(0,140))+'</small>':''}<br><button class="p" onclick="parent.concluirLinha(${q})">${r.done?'Reabrir':'Concluir'}</button><button onclick="parent.verNoCron(${q})">Editar</button><button ${servicoDe(r.id)?'':'class="so-adm"'} onclick="crSrv(CR.find(r=>r.id==${q}))">${servicoDe(r.id)?'Abrir serviço':'Criar serviço'}</button><br><a target="_blank" href="${nav(p)}">Navegar até aqui</a>`).addTo(crl);CRM.set(String(r.id),k)})}
  if(ab&&CRM.has(ab)){const au=map.options.autoPan;CRM.get(ab).openPopup()}
  drawL2();
  $('#crs').textContent=$('#crc').checked?`${CRM.size} no mapa`+(out.length?`, ${out.length} sem localização: ${out.slice(0,12).join(', ')}${out.length>12?'…':''}`:''):'Itens ocultos.'}
-function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),R=CR.filter(r=>!servicoDe(r.id)&&(!r.done||parent.ehAdmin())&&(st?(st=='Concluído')==!!r.done&&st!='Em execução':!r.done||$('#crd').checked)&&(!fd||r.date==fd)&&(!fr||(r.equipe||'').toLowerCase().includes(fr))&&(!t||[r.eq,r.alm,r.equipe,r.obs].join(' ').toLowerCase().includes(t))&&(i=>i<0||vis[i])(F.indexOf(crInfo(r).alm)));
+function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),IDS=parent.idsVisiveis&&parent.idsVisiveis(),R=CR.filter(r=>!servicoDe(r.id)&&(!IDS||IDS.has(String(r.id))||r.done&&$('#crd').checked)&&(!r.done||parent.ehAdmin())&&(st?(st=='Concluído')==!!r.done&&st!='Em execução':!r.done||$('#crd').checked)&&(!fd||r.date==fd)&&(!fr||(r.equipe||'').toLowerCase().includes(fr))&&(!t||[r.eq,r.alm,r.equipe,r.obs].join(' ').toLowerCase().includes(t))&&(i=>i<0||vis[i])(F.indexOf(crInfo(r).alm)));
  $('#list2').innerHTML=R.map(r=>`<div class="it" onclick="parent.verNoMapa('${r.id}')"><b>${esc(r.eq)||'Sem identificação'}</b><span class="bd" style="background:${r.done?'#2e9e5b':'#8a6a00'}">${r.done?'Concluído':'A fazer'}</span><br><small>${[esc(r.alm),r.date?r.date.split('-').reverse().join('/'):'sem data',esc(r.equipe)].filter(Boolean).join(' · ')}</small><br><small><a href="#" onclick="event.stopPropagation();parent.verNoCron('${r.id}');return false" style="color:var(--pri)">editar</a> <button onclick="event.stopPropagation();parent.concluirLinha('${r.id}')" style="padding:2px 8px;font-size:12px;float:right">${r.done?'↺ Reabrir':'✔ Concluir'}</button></small></div>`).join('')||($('#list').innerHTML?'':'<div class="it"><small>Nada com esses filtros.</small></div>')}
 function posServ(s){return pt(s)}
 let _g;function gravaLeve(){clearTimeout(_g);_g=setTimeout(save,400)}
@@ -1660,7 +1675,7 @@ function crSrv(r){const j=servicoDe(r.id);if(j)return openForm(j.id);if(!parent.
 async function linhaMudou(id,feito){let n=0;ST.services.forEach(s=>{if(s.cr!=null&&s.cr==id&&(s.st=='Concluído')!=feito){s.st=feito?'Concluído':'Em execução';if(feito&&!s.hf)s.hf=new Date().toTimeString().slice(0,5);toca(s);n++}});if(n){await save();render()}}
 $('#crc').onchange=$('#crd').onchange=()=>{render();drawCron()};
 function getSnap(){return{services:ST.services,del:ST.del||{}}}
-function todosAl(v){F.forEach((n,i)=>{vis[i]=v;v?lines[i].addTo(map):map.removeLayer(lines[i])});render()}
+function todosAl(v){F.forEach((n,i)=>{vis[i]=v;v?lines[i].addTo(map):map.removeLayer(lines[i])});render();avisaAlm()}
 function painel(){const m=$('#side').classList.toggle('min'),b=$('#recolhe');b.textContent=m?'Abrir painel':'Mapa maior';b.setAttribute('aria-expanded',!m);setTimeout(()=>map.invalidateSize())}
 let eu=null,euC=null,seguir=false;
 async function ondeEstou(){if(seguir){seguir=false;parent.gpsDesligar();if(eu){map.removeLayer(eu);map.removeLayer(euC);eu=null}$('#gpsBox').hidden=true;$('#btnGps').textContent='Ligar localização';return}
@@ -1705,6 +1720,11 @@ const ESPERA='<!DOCTYPE html><html><head></head><body style="margin:0;height:100
 let fM=mk(REDE_EXTERNA?ESPERA:mh);
 function cron(){return fC.contentWindow.__cron}
 const mapa=()=>fM.contentWindow,linha=id=>cron().getState().rows.find(r=>String(r.id)===String(id));
+/* filtros ligados: o que o cronograma mostra é o que o mapa mostra */
+let IDS=null,_fl=false,_fT;
+function idsVisiveis(){return IDS}
+function filtroCron(o){IDS=new Set(o.ids);const so=_fl;clearTimeout(_fT);_fT=setTimeout(()=>{try{so?mapa().redesenha():mapa().aplicaFiltro(o)}catch(e){}},120)}
+function filtroMapa(o){_fl=true;try{cron().filtrar(o)}catch(e){}_fl=false}
 let _t;function cronMudou(){clearTimeout(_t);_t=setTimeout(()=>{empurrar();if(!$('#vIni').hidden)iniRender()},250)}
 function empurrar(){try{mapa().mapaCron(cron().getState().rows)}catch(e){}}
 fC.addEventListener('load',aplicarAdm);function ligaMapa(){fM.addEventListener('load',()=>{aplicarAdm();empurrar();try{cron().atualizar()}catch(e){}})}ligaMapa();fC.addEventListener('load',empurrar);
@@ -1805,7 +1825,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('27')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('28')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
