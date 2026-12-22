@@ -600,15 +600,15 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     function bloco(r) {
       var i = info(r), q = eqInfo(r.equipe), dias = r.date ? Math.round((dataDe(hj) - dataDe(r.date)) / 864e5) : null;
       var pz = !r.date ? "sem prazo" : "prazo " + curto(r.date) + (dias > 0 ? " · " + plural(dias, "dia", "dias") + " atrasado" : dias === 0 ? " · vence hoje" : " · faltam " + plural(-dias, "dia", "dias"));
-      T.push((r.num ? "Nº " + r.num : (++n) + ".") + " *" + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " (" + almDe(r.alm) + ")" : "") + " · " + (q.s || r.equipe || "sem equipe"));
-      T.push("   " + pz);
-      T.push("   UTM " + (i.p ? P.utm(i.p) : "sem localização"));
+      T.push("", (r.num ? "Nº " + r.num : (++n) + ".") + " *" + (tituloDe(r) || "Sem identificação") + "*" + (almDe(r.alm) ? " (" + almDe(r.alm) + ")" : ""));
+      T.push("Equipe: " + (normEq(r.equipe) || "não definida"));
+      T.push(pz.charAt(0).toUpperCase() + pz.slice(1));
+      T.push("UTM " + (i.p ? P.utm(i.p) : "sem localização"));
       var ac = String(r.acao || "").trim(), acaoPropria = ac && ac !== ACAO && ac !== ACAO_PT;
-      if (r.servico || acaoPropria) T.push("   " + (r.servico ? r.servico + (acaoPropria ? ": " : "") : "") + (acaoPropria ? curta(ac) : ""));
+      if (r.servico || acaoPropria) T.push((r.servico ? r.servico + (acaoPropria ? ": " : "") : "") + (acaoPropria ? curta(ac) : ""));
     }
-    if (fora.length) { T.push("", "🔴 *FORA DO PRAZO*"); fora.forEach(bloco); }
-    if (dentro.length) { T.push("", "🟢 *NO PRAZO*"); dentro.forEach(bloco); }
-    T.push("", "LV = Linha viva · DEC = rede morta");
+    if (fora.length) { T.push("", "━━━━━━━━━━━━", "🔴 *FORA DO PRAZO (" + fora.length + ")*"); fora.forEach(bloco); }
+    if (dentro.length) { T.push("", "━━━━━━━━━━━━", "🟢 *NO PRAZO (" + dentro.length + ")*"); dentro.forEach(bloco); }
     return T.join("\n");
   }
   async function enviarPendentes(L) {
@@ -1922,7 +1922,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('36')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('37')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
