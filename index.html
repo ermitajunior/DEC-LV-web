@@ -1518,7 +1518,7 @@ let ST={services:[]},cur=null,auto=true,vis=F.map(()=>true);
 const map=L.map('map',{preferCanvas:true}).setView([-11.44,-61.45],12);
 const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);let te=0;tl.on('tileerror',()=>{if(++te>8&&$('#bgc').checked){$('#bgc').checked=false;bg()}});tl.on('tileload',()=>te=0);
 const segs=F.map(()=>[]);for(let k=0;k<S.length;k+=2)segs[O[S[k]]].push([ll(S[k]),ll(S[k+1])]);
-const lines=F.map((n,i)=>L.polyline(segs[i],{color:col(i),weight:2.5,opacity:.9}).bindTooltip(n,{sticky:true}).addTo(map).on('click',e=>{L.popup().setLatLng(e.latlng).setContent(`<b>${F[i]}</b><br><button class="so-adm" onclick="openForm(null,{f:${i},c:[${e.latlng.lat},${e.latlng.lng}]})">+ Serviço aqui</button>`).openOn(map)}));
+const lines=F.map((n,i)=>L.polyline(segs[i],{color:col(i),weight:2.5,opacity:.9}).bindTooltip(n,{sticky:true}).addTo(map).on('click',e=>{window._ultLinha=Date.now();L.popup().setLatLng(e.latlng).setContent(`<b>${F[i]}</b><br><small>UTM 20S: ${fc([e.latlng.lat,e.latlng.lng])}</small><br><button class="so-adm p" onclick="openForm(null,{f:${i},c:[${e.latlng.lat},${e.latlng.lng}]})">+ Serviço aqui</button> <a target="_blank" href="${nav([e.latlng.lat,e.latlng.lng])}">Navegar ↗</a>`).openOn(map)}));
 const nm=s=>String(s??'').toUpperCase().replace(/\s+/g,''),EQN=new Map(E.map(e=>[nm(e[0]),e]));
 const EQ=new Map(E.map(e=>[e[0].toUpperCase(),e])),mk=L.layerGroup().addTo(map),eql=L.layerGroup().addTo(map),rl=L.layerGroup().addTo(map);
 const G=new Map(),ky=(a,b)=>Math.floor(a*500)+','+Math.floor(b*500);
@@ -1570,7 +1570,10 @@ function go(id){const s=ST.services.find(x=>x.id==id),p=s.fo.find(f=>f.c)?.c||sP
 /* equipamentos */
 function drawEq(){eql.clearLayers();if(!$('#eqc').checked||map.getZoom()<16)return;const b=map.getBounds();let n=0;
  for(const e of E){const p=ll(e[1]);if(b.contains(p)&&vis[O[e[1]]]){L.circleMarker(p,{radius:5,color:KC[e[2]],weight:1,fillOpacity:.8}).bindTooltip(e[0]).on('click',()=>L.popup().setLatLng(p).setContent(`<b>${esc(e[0])}</b><br>${KN[e[2]]} · ${F[O[e[1]]]}<br><button class="so-adm" onclick="openForm(null,{f:${O[e[1]]},eq:'${esc(e[0])}'})">+ Serviço</button> <a target="_blank" href="${gml(ll(e[1]))}">Google Maps ↗</a> <a target="_blank" href="${nav(ll(e[1]))}">Navegar ↗</a> <a href="#" onclick="parent.verNoCron&&parent.verNoCron('${esc(e[0])}');return false">📅 Cronograma</a>`).openOn(map)).addTo(eql);if(++n>1500)break}}}
-map.on('moveend',drawEq);$('#eqc').onchange=drawEq;
+map.on('moveend',drawEq);
+/* toque em qualquer ponto do mapa: UTM, alimentador mais perto e, para o administrador, + Serviço aqui */
+map.on('click',e=>{if(Date.now()-(window._ultLinha||0)<400)return;const la=e.latlng.lat,lo=e.latlng.lng,n=near(la,lo),f=n&&n.d<3000?n.f:null;
+ L.popup().setLatLng(e.latlng).setContent(`<b>Ponto no mapa</b><br><small>UTM 20S: ${fc([la,lo])}</small>${f!=null?`<br><small>${n.d} m da rede do ${F[f]}</small>`:''}<br><button class="so-adm p" onclick="openForm(null,{${f!=null?'f:'+f+',':''}c:[${la},${lo}]})">+ Serviço aqui</button> <a target="_blank" href="${nav([la,lo])}">Navegar ↗</a>`).openOn(map)});$('#eqc').onchange=drawEq;
 $('#q').oninput=()=>{const t=$('#q').value.trim().toUpperCase();$('#res').innerHTML=t.length<3?'':E.filter(e=>e[0].toUpperCase().includes(t)).slice(0,8).map(e=>`<div onclick="pick('${esc(e[0])}')">${esc(e[0])} <small>${KN[e[2]]} · ${F[O[e[1]]]}</small></div>`).join('')||'<small>Nada encontrado.</small>'};
 function pick(c){const e=EQ.get(c.toUpperCase());map.flyTo(ll(e[1]),18);L.popup().setLatLng(ll(e[1])).setContent(`<b>${esc(e[0])}</b><br>${KN[e[2]]} · ${F[O[e[1]]]}<br><button class="so-adm" onclick="openForm(null,{f:${O[e[1]]},eq:'${esc(e[0])}'})">+ Serviço</button> <a target="_blank" href="${gml(ll(e[1]))}">Google Maps ↗</a> <a target="_blank" href="${nav(ll(e[1]))}">Navegar ↗</a> <a href="#" onclick="parent.verNoCron&&parent.verNoCron('${esc(e[0])}');return false">📅 Cronograma</a>`).openOn(map)}
 /* formulário */
@@ -1802,7 +1805,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('26')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('27')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
