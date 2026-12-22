@@ -1740,7 +1740,9 @@ function gravaUsr(put,del){const m=new Map(((cron().getChave('usuarios')||{}).li
 function aplicarAdm(){for(const f of[fC,fM])try{f.contentDocument.documentElement.classList.toggle('adm',ehAdmin())}catch(e){}
  $('#tPes').hidden=!ehAdmin();if(!ehAdmin()&&$('#tPes').classList.contains('on'))ir('cron');
  $('#eu').innerHTML=EU?'&#128100;<span> '+(EU.nome||EU.mat).split(' ')[0].replace(/[<&]/g,'')+'</span>':'';try{cron().atualizar();mapa().render()}catch(e){}}
-function telaLogin(forca,mat){avisoIOS();const L=lista(),primeiro=forca||!urlNuvem()&&!L.some(u=>u.ativo&&u.perfil==='admin');$('#lgX').hidden=!(EU&&mat);if(mat)$('#lgM').value=mat;$('#login').hidden=false;$('#views').style.visibility='hidden';
+function telaLogin(forca,mat){avisoIOS();
+ if(WEB&&!urlNuvem()){$('#login').hidden=false;$('#views').style.visibility='hidden';$('#lgT').textContent='Endereço em preparação';$('#lgS').textContent='Esta versão web ainda não está ligada à planilha. Use o app Android ou tente de novo mais tarde.';
+  ['#lgNomeL','#lgP2L','#lgD','#lgX'].forEach(k=>$(k).hidden=true);$('#lgF').querySelectorAll('label,#lgOk').forEach(e=>e.hidden=true);$('#lgV').textContent='DEC-LV versão '+(VERSAO_APP||'de teste');return}const L=lista(),primeiro=forca||!urlNuvem()&&!L.some(u=>u.ativo&&u.perfil==='admin');$('#lgX').hidden=!(EU&&mat);if(mat)$('#lgM').value=mat;$('#login').hidden=false;$('#views').style.visibility='hidden';
  $('#lgT').textContent=primeiro?'Primeiro acesso':'Entrar';$('#lgS').textContent=primeiro?'Cadastre o administrador. Depois ele cadastra as outras pessoas na aba Pessoas.':'Use sua matrícula e senha.';
  $('#lgNomeL').hidden=$('#lgP2L').hidden=!primeiro;$('#lgD').hidden=primeiro;$('#lgOk').textContent=primeiro?'Criar administrador e entrar':'Entrar';$('#lgE').textContent='';$('#lgP').value=$('#lgP2').value='';
  $('#lgV').textContent=(VERSAO_APP?'DEC-LV versão '+VERSAO_APP:'DEC-LV versão de teste')+(urlNuvem()?' · ligado à planilha':' · sem planilha');$('#login').dataset.primeiro=primeiro?'1':'';setTimeout(()=>(forca?$('#lgNome'):mat?$('#lgP'):$('#lgM')).focus(),50)}
@@ -1875,7 +1877,7 @@ addEventListener('online',()=>agendaSync(1000));
 async function baixarApp(v,n){if(NV.baixando||LS(K('declv-tentou'))==String(v))return;NV.baixando=true;
  if(!window.AndroidApp&&WEB){LS(K('declv-tentou'),String(v));NV.novo={v,app:true};return aplicarNovo()}
  try{let t='';for(let i=0;i<n;i++){const r=await chamar({acao:'app',parte:i},180000);if(!r.ok)throw new Error('parte');t+=r.texto}
-  if(t.indexOf('<title>Alimentadores CAC + Cronograma</title>')<0)throw new Error('arquivo');
+  if(t.indexOf('<title>Alimentadores CAC + Cronograma</title>')<0){LS(K('declv-tentou'),String(v));throw new Error('arquivo')}
   if(window.AndroidApp&&AndroidApp.salvarApp){AndroidApp.salvarApp(t,String(v));LS(K('declv-tentou'),String(v));NV.novo={v,app:true};aplicarNovo()}
   else{NV.novo={v,blob:new Blob([t],{type:'text/html'})};mostraNv();msg('Versão nova do DEC-LV disponível. Baixe pelo menu do seu usuário.')}}
  catch(e){console.error(e);NV.baixando=false}}
