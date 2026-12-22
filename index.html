@@ -145,15 +145,7 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
    <input type="search" id="busca" placeholder="Buscar código, equipe, observação" aria-label="Buscar">
    <button id="btnFiltros" type="button" aria-expanded="false">Filtros</button>
    <button id="btnAdd" type="button" class="so-adm">Novo</button>
-   <details class="menu" id="menu"><summary class="btn">Mais</summary><div>
-    <button id="mReag" type="button"></button>
-    <button id="mRelTela" type="button"></button>
-    <button id="mRelTelaJ" type="button"></button>
-    <button id="mRel" type="button">Relatório geral em PDF</button>
-    <button id="mRelJ" type="button">Relatório geral em JPEG</button>
-    <button id="mXlsx" type="button">Gerar planilha Excel</button>
-    <button id="mPrint" type="button">Imprimir a lista da tela</button>
-   </div></details>
+
   </div>
   <div id="filtros">
    <select id="fEquipe" aria-label="Equipe"></select><select id="fAlm" aria-label="Alimentador"></select>
@@ -375,8 +367,6 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var nsel = ["fEquipe", "fAlm"].filter(function (k) { return $(k).value; }).length;
     $("btnFiltros").textContent = "Filtros" + (nsel ? " (" + nsel + ")" : "");
     var np = tela.filter(function (r) { return !r.done; }).length;
-    $("mReag").textContent = "Reagendar " + plural(np, "item da tela", "itens da tela"); $("mReag").disabled = !np;
-    $("mRelTela").textContent = "Relatório PDF: " + plural(tela.length, "item da tela", "itens da tela"); $("mRelTelaJ").textContent = "Relatório JPEG: " + plural(tela.length, "item da tela", "itens da tela"); $("mRelTela").disabled = $("mRelTelaJ").disabled = !tela.length;
   }
   function cabeca(x, rep) {
     var r = x.r, t = tituloDe(r), meta = h("span", { class: "meta" }), ps = [];
@@ -747,15 +737,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   $("fOrd").addEventListener("change", async function () { if (this.value === "perto") { var p = await gps(); if (p) aqui = p; else if (!aqui) this.value = "prazo"; } lembrar(); render(); });
   $("btnFiltros").addEventListener("click", function () { this.setAttribute("aria-expanded", String($("filtros").classList.toggle("on"))); });
   $("btnAdd").addEventListener("click", novo);
-  document.addEventListener("click", function (e) { if (!e.target.closest("#menu") || e.target.closest("#menu>div")) $("menu").open = false; });
   function rel(lista, fmt, tipo) { gerarEBaixar(lista.map(vis), "Relatório de reincidência — DEC-LV", "Relatorio_DEC-LV_" + tipo + "_" + stampHoje() + ".html", fmt); }
-  $("mRelTela").addEventListener("click", function () { rel(tela, "pdf", "Selecao"); });
-  $("mRelTelaJ").addEventListener("click", function () { rel(tela, "jpg", "Selecao"); });
-  $("mRel").addEventListener("click", function () { rel(state.rows, "pdf", "Geral"); });
-  $("mRelJ").addEventListener("click", function () { rel(state.rows, "jpg", "Geral"); });
-  $("mXlsx").addEventListener("click", planilha);
-  $("mPrint").addEventListener("click", function () { setTimeout(function () { window.print(); }, 50); });
-  $("mReag").addEventListener("click", function () { var n = tela.filter(function (r) { return !r.done; }).length; $("dReagT").textContent = plural(n, "item a fazer que está", "itens a fazer que estão") + " na tela agora. Para escolher menos, filtre antes por equipe, alimentador ou busca."; $("dReagD").value = hojeISO(); $("dReag").showModal(); });
   $("dReagN").addEventListener("click", function () { $("dReag").close(); });
   $("dReagS").addEventListener("click", function () {
     var d = $("dReagD").value; if (!d) return; $("dReag").close();
@@ -1492,7 +1474,7 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 </style></head><body>
 <div id="side">
 <div id="warn">Armazenamento do navegador indisponível: exporte seus dados com frequência.</div>
-<div class="sec cab"><button class="p so-adm" onclick="openForm()">Novo serviço</button><details class="mais"><summary>Mais</summary><div><button onclick="$('#rdlg').showModal()">Relatório ou KML</button><button onclick="expCSV()">Baixar CSV dos serviços</button><button onclick="expJSON()">Baixar backup (JSON)</button><button class="so-adm" onclick="$('#imp').click()">Restaurar backup (JSON)</button></div></details><button id="recolhe" onclick="painel()" aria-expanded="true">Mapa maior</button>
+<div class="sec cab"><button class="p so-adm" onclick="openForm()">Novo serviço</button><button id="recolhe" onclick="painel()" aria-expanded="true">Mapa maior</button>
 <input type="file" id="imp" accept=".json" hidden></div>
 <div class="sec"><input id="q" type="search" placeholder="Buscar equipamento (ex.: PTCA0015)" aria-label="Buscar equipamento" style="width:100%"><div id="res"></div></div>
 <div class="sec"><h3>Cronograma no mapa</h3><div style="font-size:13px;margin-bottom:6px"><span style="color:#ee7203">●</span> a fazer &nbsp; <span style="color:#c0392b">●</span> atrasado &nbsp; <span style="color:#2e9e5b">●</span> concluído</div>
@@ -1676,7 +1658,6 @@ function gpsMudou(g){if(!seguir||!g)return;const t='UTM 20S: '+fc(g.p);$('#gpsTx
  if(!eu){euC=L.circle(g.p,{radius:g.acc,color:'#1d6fd6',weight:1,fillOpacity:.12,interactive:false}).addTo(map);eu=L.circleMarker(g.p,{radius:9,color:'#fff',weight:3,fillColor:'#1d6fd6',fillOpacity:1}).addTo(map)}
  else{eu.setLatLng(g.p);euC.setLatLng(g.p).setRadius(g.acc)}eu.bindTooltip(t)}
 function copiaUTM(){const v=$('#gpsTxt').dataset.v;if(!v)return;try{navigator.clipboard.writeText(v);toast('UTM copiada: '+v)}catch(e){toast(v)}}
-document.addEventListener('click',e=>{const d=$('.mais');if(!e.target.closest('.mais')||e.target.closest('.mais>div'))d.open=false});
 $('#co').oninput=gmUpd;load().then(()=>{window.PRONTO=true;render();parent.casar();drawCron();try{parent.cronMudou()}catch(e){}});
 @@ENDSCRIPT@@></body></html>
 </script>
@@ -1810,7 +1791,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('21')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('22')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
