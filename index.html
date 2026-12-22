@@ -40,7 +40,7 @@ dialog input{display:block;width:100%;box-sizing:border-box;font-size:20px;lette
 <div id="tabs"><button data-t="ini" onclick="ir('ini')">Início</button><button data-t="cron" class="on" onclick="ir('cron')">Cronograma</button><button data-t="mapa" onclick="ir('mapa')">Mapa</button><button data-t="pes" id="tPes" onclick="ir('pes')" hidden>Pessoas</button><button id="eu" onclick="meuMenu()" aria-label="Minha conta"></button></div>
 <div id="views"><div id="vIni" hidden><div class="pw"><div class="ph"><h2>Situação das atividades</h2><span class="dc" id="iniData"></span></div>
 <div class="ini-card"><svg id="pizza" viewBox="0 0 220 220" role="img" aria-labelledby="pizzaT"><title id="pizzaT"></title></svg><div id="iniLeg"></div></div>
-<div id="iniTip" role="status"></div>
+<div id="iniSync" role="status" style="color:#0e6ea8;font-size:14px;margin-top:8px"></div><div id="iniTip" role="status"></div>
 <h3 class="ini-h">Por equipe</h3><table class="ini-t"><thead><tr><th>Equipe</th><th>Fora do prazo</th><th>Pendentes</th><th>Concluídas</th></tr></thead><tbody id="iniEq"></tbody></table>
 <button class="p ini-ir" onclick="ir('cron')">Abrir o cronograma</button></div></div><div id="vPes" hidden><div class="pw"><div class="ph"><h2>Pessoas com acesso</h2><button class="p" onclick="pesForm()">Cadastrar pessoa</button></div><p class="dc">Só quem está cadastrado e ativo entra no DEC-LV. Administradores também adicionam e excluem atividades, serviços e pessoas. As mudanças chegam às equipes no próximo HTML enviado.</p><div id="pesLista"></div>
 <h2 style="margin-top:26px;font-size:17px">Planilha Google</h2><p class="dc">Endereço do script publicado na planilha (termina em /exec). Com ele, os celulares sincronizam sozinhos e recebem as versões novas do app.</p>
@@ -1810,7 +1810,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('19')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('20')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
@@ -1821,9 +1821,11 @@ async function chamar(o,ms){const u=urlNuvem();if(!u)throw new Error('sem planil
  try{const r=await fetch(u,{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ac.signal,redirect:'follow'});return await r.json()}finally{clearTimeout(t)}}
 function salvaUrl(){const v=$('#nvUrl').value.trim();if(v&&!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(v))return msg('O endereço precisa começar com https://script.google.com/ e terminar em /exec.');
  cron().setChave('nuvem',{url:v});carregaTK();mostraNv();msg(v?'Planilha salva. Entre de novo para conectar.':'Planilha desligada.');if(v)telaLogin(false,EU.mat)}
-function mostraNv(){const t={ok:'Planilha: sincronizado às '+new Date(NV.quando).toTimeString().slice(0,5),sinc:'Planilha: sincronizando…',erro:'Planilha: sem conexão agora. Tenta de novo sozinho.',off:'Planilha: sem internet. Envia quando voltar.',login:'Planilha: entre de novo para sincronizar.','':urlNuvem()?'Planilha: aguardando.':'Planilha não configurada.'}[NV.estado]||'';
+function mostraNv(){const T={ok:'Planilha: sincronizado às '+new Date(NV.quando).toTimeString().slice(0,5),sinc:'Planilha: sincronizando…',erro:'Planilha: sem conexão agora. Tenta de novo sozinho.',off:'Planilha: sem internet. Envia quando voltar.',login:'Planilha: entre de novo para sincronizar.','':urlNuvem()?'Planilha: aguardando.':'Planilha não configurada.'};
+ const t=NV.andamento?'Planilha: '+NV.andamento:T[NV.estado]||'';
  $('#euNv').textContent=t+(VERSAO_APP?' · Versão '+VERSAO_APP:'');$('#euRe').hidden=NV.estado!=='login';$('#euNovo').hidden=!(NV.novo&&NV.novo.blob);
- const st=$('#nvSt');if(st)st.textContent=t;const i=$('#nvUrl');if(i&&document.activeElement!==i)i.value=urlNuvem();$('#eu').dataset.nv=urlNuvem()?NV.estado||'':'';}
+ const st=$('#nvSt');if(st)st.textContent=t;const i=$('#nvUrl');if(i&&document.activeElement!==i)i.value=urlNuvem();$('#eu').dataset.nv=urlNuvem()?NV.estado||'':'';
+ const ini=$('#iniSync');if(ini)ini.textContent=NV.estado==='sinc'||NV.andamento?t:'';}
 $('#euSync').onclick=()=>{agendaSync(0);$('#dEu').close();msg('Sincronizando…')};
 $('#euRe').onclick=()=>{$('#dEu').close();telaLogin(false,EU.mat)};
 $('#euNovo').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(NV.novo.blob);a.download='DEC-LV-versao-'+NV.novo.v+'.html';document.body.appendChild(a);a.click();a.remove()};
@@ -1841,7 +1843,7 @@ async function sincronizar(){
  if(!TK){NV.estado='login';mostraNv();if(!NV.pediu&&$('#login').hidden){NV.pediu=1;telaLogin(false,EU.mat);$('#lgE').textContent='Entre de novo para conectar à planilha.'}return}
  if(navigator.onLine===false){NV.estado='off';mostraNv();return agendaSync(60000)}
  NV.rodando=true;NV.estado='sinc';mostraNv();const inicio=Date.now();let tudo=true;
- try{if(REDE_EXTERNA&&!window.__REDE){await carregaRede(true);for(let i=0;i<40&&!(mapa().PRONTO&&mapa().getSnap);i++)await new Promise(r=>setTimeout(r,250))}
+ try{if(REDE_EXTERNA&&!window.__REDE)carregaRede(true);
   const c=cron(),m=mapa(),temMapa=typeof m.getSnap==='function',st=c.getState(),sv=temMapa?m.getSnap():{services:[],del:{}},ate=LS(K('declv-enviado'))?+LS(K('declv-enviado')):-1,desde=+LS(K('declv-ultimo'))||0;
   const ativ=st.rows.filter(r=>(r.up||0)>ate),serv=sv.services.filter(s=>(s.up||0)>ate);
   const pes=(((c.getChave('usuarios')||{}).lista)||[]).filter(u=>(u.at||0)>ate&&(ehAdmin()||u.mat===EU.mat));
@@ -1857,13 +1859,18 @@ async function sincronizar(){
   if(!FK.size){st.rows.forEach(r=>(r.fotos||[]).forEach(d=>ehDado(d)&&chaveFoto(d)));sv.services.forEach(s=>(s.fo||[]).forEach(f=>ehDado(f.url)&&chaveFoto(f.url)))}
   const ref=l=>l.filter(d=>typeof d==='string'&&d.startsWith('foto:')).map(d=>d.slice(5));
   const pedir=[...new Set([...res.ativ.flatMap(r=>ref(r.fotos||[])),...res.serv.flatMap(s=>ref((s.fo||[]).map(f=>f.url)))])].filter(k=>!FK.has(k));
-  for(let i=0;i<pedir.length;i+=6){try{const r=await chamar({acao:'fotos',token:TK,ids:pedir.slice(i,i+6)},90000);for(const k in r.fotos||{}){const d='data:image/jpeg;base64,'+r.fotos[k];FK.set(k,d);KF.set(d,k);ENV.add(k)}}catch(x){}}
-  const resolve=l=>l.map(d=>typeof d==='string'&&d.startsWith('foto:')?FK.get(d.slice(5))||null:d),oc=c.ocupados().map(String);
-  const rowsIn=[],delA={},svIn=[],delS={};
-  res.ativ.forEach(r=>{if(oc.includes(String(r.id))){tudo=false;return}if(r.removido){delA[r.id]=r.up;return}const f=resolve(r.fotos||[]);if(f.includes(null)){tudo=false;return}rowsIn.push({...r,fotos:f})});
-  res.serv.forEach(s=>{if(s.removido){delS[s.id]=s.up;return}const u=resolve((s.fo||[]).map(f=>f.url));if(u.includes(null)){tudo=false;return}svIn.push({...s,fo:(s.fo||[]).map((f,i)=>({...f,url:u[i]}))})});
-  if(rowsIn.length||Object.keys(delA).length)c.mesclar({rows:rowsIn,del:delA,savedAt:0});
-  if(svIn.length||Object.keys(delS).length){if(temMapa)await m.juntarServ({services:svIn,del:delS});else tudo=false}
+  const resolve=l=>l.map(d=>typeof d==='string'&&d.startsWith('foto:')?FK.get(d.slice(5))||null:d),oc=c.ocupados().map(String),feitoA=new Set(),feitoS=new Set();
+  async function junta(fim){const rowsIn=[],delA={},svIn=[],delS={};
+   res.ativ.forEach(r=>{const id=String(r.id);if(feitoA.has(id))return;if(oc.includes(id)){if(fim)tudo=false;return}if(r.removido){delA[r.id]=r.up;feitoA.add(id);return}const f=resolve(r.fotos||[]);if(f.includes(null)){if(fim)tudo=false;return}feitoA.add(id);rowsIn.push({...r,fotos:f})});
+   if(rowsIn.length||Object.keys(delA).length)c.mesclar({rows:rowsIn,del:delA,savedAt:0});
+   const mm=mapa(),tm=typeof mm.juntarServ==='function';
+   res.serv.forEach(s=>{const id=String(s.id);if(feitoS.has(id))return;if(!tm){if(fim)tudo=false;return}if(s.removido){delS[s.id]=s.up;feitoS.add(id);return}const u=resolve((s.fo||[]).map(f=>f.url));if(u.includes(null)){if(fim)tudo=false;return}feitoS.add(id);svIn.push({...s,fo:(s.fo||[]).map((f,i)=>({...f,url:u[i]}))})});
+   if(tm&&(svIn.length||Object.keys(delS).length))await mm.juntarServ({services:svIn,del:delS})}
+  await junta(false);
+  for(let i=0;i<pedir.length;i+=4){NV.andamento='Recebendo fotos '+Math.min(i+4,pedir.length)+' de '+pedir.length+'…';mostraNv();
+   try{const r=await chamar({acao:'fotos',token:TK,ids:pedir.slice(i,i+4)},120000);for(const k in r.fotos||{}){const d='data:image/jpeg;base64,'+r.fotos[k];FK.set(k,d);KF.set(d,k);ENV.add(k)}}catch(x){}
+   if(i%12===8)await junta(false)}
+  NV.andamento='';await junta(true);
   if(res.pes.length){c.setChave('usuarios',escolheUsuarios(c.getChave('usuarios'),{lista:res.pes}),true);conferirSessao()}
   casar();empurrar();
   if(tudo){LS(K('declv-ultimo'),res.agora);LS(K('declv-enviado'),inicio);naoEnv.clear();mostraEnv()}
