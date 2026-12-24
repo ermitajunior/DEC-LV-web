@@ -234,6 +234,14 @@ html.eqm #fimF{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}html.eqm
 html.eqm #fimF .add::before{content:"📷";font-size:28px;line-height:1.1}html.eqm #fimF .add:last-child::before{content:"🖼️"}html.eqm #fimF .photo{width:auto;aspect-ratio:1}
 html.eqm #fimMin{order:3;margin:6px 2px 0;font-size:14px;font-weight:600}#fimMin.falta{color:var(--late)}#fimMin.ok{color:var(--ok)}
 #fimZ:disabled,#fimC:disabled{opacity:.45;cursor:not-allowed}
+
+/* número do PES (OC) */
+.oc{color:#1e8e4e;font-weight:800;white-space:nowrap}h2 .oc{font-size:.85em}
+#peOC{margin:6px 0 0!important;background:#dcf1e3;color:#1f6b3d!important;border-radius:8px;padding:6px 10px;font-weight:700;font-size:14px}
+#dPES .fim{grid-template-columns:1fr 1fr 1.6fr!important}
+#dOC{width:min(420px,94vw)}#dOC .l{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:10px 0 3px}#dOC input{width:100%;font-size:18px}#dOC #ocN{font-size:22px;font-weight:700;letter-spacing:.04em}
+#dOC .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ocA{color:var(--late);font-weight:600;min-height:1em}#dOC .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}#dOC .fim button{min-height:48px;padding:0 16px}#dOC .fim .d{margin-right:auto}
+@media(prefers-color-scheme:dark){.oc{color:#5fd38d}#peOC{background:#1e3a2a;color:#9be3b5!important}}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1 id="titulo">Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -258,7 +266,7 @@ html.eqm #fimMin{order:3;margin:6px 2px 0;font-size:14px;font-weight:600}#fimMin
 </div>
 <div id="snack" role="status"></div>
 <div id="lightbox" role="dialog" aria-label="Foto ampliada"><img alt="Foto ampliada"></div>
-<dialog id="dPES" aria-labelledby="peT"><form id="peF" method="dialog"><div class="pecab"><h3 id="peT">PES</h3><span id="peS"></span></div>
+<dialog id="dPES" aria-labelledby="peT"><form id="peF" method="dialog"><div class="pecab"><h3 id="peT">PES</h3><span id="peS"></span></div><p id="peOC" hidden></p>
  <section class="pblk"><h4>Equipe</h4>
   <div class="dois"><div><label class="l" for="peLoc">Localidade</label><input id="peLoc"></div><div><label class="l" for="peData">Data da execução</label><input id="peData" type="date"></div></div>
   <label class="l" for="peEq">Equipe própria</label><input id="peEq" readonly>
@@ -281,7 +289,12 @@ html.eqm #fimMin{order:3;margin:6px 2px 0;font-size:14px;font-weight:600}#fimMin
  </details>
  <details class="pblk"><summary>Ver o texto do PES</summary><pre id="peTxt"></pre></details>
  <p id="peA" role="status"></p>
- <div class="fim"><button type="button" id="peX">Voltar</button><button type="button" class="p" id="peCopiar">Copiar PES</button></div></form></dialog>
+ <div class="fim"><button type="button" id="peX">Voltar</button><button type="button" id="peCopiar">Copiar PES</button><button type="button" class="p" id="peGerar">Copiar e gerar PES</button></div></form></dialog>
+<dialog id="dOC" aria-labelledby="ocT"><form method="dialog" onsubmit="return false"><h3 id="ocT">Número do PES gerado</h3><p id="ocS" class="dica"></p>
+ <label class="l" for="ocN">Número do PES (OC)</label><input id="ocN" inputmode="numeric" autocomplete="off" placeholder="Ex.: 123456">
+ <div class="dois"><div><label class="l" for="ocD">Dia</label><input id="ocD" type="date"></div><div><label class="l" for="ocH">Horário</label><input id="ocH" type="time"></div></div>
+ <p class="dica">O número aparece em verde ao lado do equipamento até esse dia e horário. Depois disso ele some e é preciso gerar outro.</p><p id="ocA" role="alert"></p>
+ <div class="fim"><button type="button" class="d" id="ocDel" hidden>Retirar</button><button type="button" id="ocX">Voltar</button><button type="button" class="p" id="ocOk">Salvar</button></div></form></dialog>
 <dialog id="dReag"><h3>Reagendar</h3><p id="dReagT"></p><label class="l" for="dReagD">Novo prazo</label><input type="date" id="dReagD"><div class="fim"><button type="button" id="dReagN">Cancelar</button><button type="button" class="p" id="dReagS">Reagendar</button></div></dialog>
 <dialog id="dFim"><h3 id="fimT"></h3><p id="fimS"></p>
  <div class="dois"><div><label class="l" for="fimD">Realizado em</label><input type="date" id="fimD"></div><div><label class="l" for="fimH">Hora</label><input type="time" id="fimH"></div></div>
@@ -484,6 +497,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   }
   function render() {
     if (!pronto) return;
+    agendaOC();
     var eqm = !adm(); document.documentElement.classList.toggle("eqm", eqm);
     if (eqm) return renderEq();
     $("titulo").textContent = "Cronograma"; $("busca").placeholder = "Buscar código, equipe, observação";
@@ -549,7 +563,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     L.forEach(function (r) {
       var s = sitEq(r), o = oQue(r); if (s !== ult) { ult = s; box.append(h("h2", { class: "gq" }, NOME[s])); }
       box.append(h("button", { type: "button", class: "eqc " + s, "data-id": r.id, onclick: function () { detalheId = r.id; render(); window.scrollTo(0, 0); } },
-        h("span", { class: "tx" }, h("span", { class: "t" }, r.num ? h("small", {}, "Nº " + r.num) : null, tituloDe(r) || "Sem identificação"),
+        h("span", { class: "tx" }, h("span", { class: "t" }, r.num ? h("small", {}, "Nº " + r.num) : null, tituloDe(r) || "Sem identificação", ocTag(r)),
           h("span", { class: "s" }, [o.t, almDe(r.alm), !time && normEq(r.equipe)].filter(Boolean).join(" · ") || "—"), h("span", { class: "pz" }, prazoEq(r))), h("span", { class: "go", "aria-hidden": "true" }, "›")));
     });
     if (!L.length) box.append(h("div", { class: "empty" }, q || faixa ? "Nenhuma atividade com essa busca." : "Nenhuma atividade a fazer para a sua equipe. 👍"));
@@ -562,7 +576,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     return h("div", { class: "detq" },
       h("button", { type: "button", class: "volta", onclick: function () { detalheId = null; render(); } }, "‹ Voltar"),
       h("span", { class: "selo " + s }, { venc: "🔴 ", hoje: "🟡 ", prazo: "🟢 ", sem: "⚪ " }[s] + prazoEq(r) + (r.date ? " · prazo " + curto(r.date) : "")),
-      h("h2", {}, (r.num ? "Nº " + r.num + " · " : "") + (tituloDe(r) || "Sem identificação")),
+      h("h2", {}, (r.num ? "Nº " + r.num + " · " : "") + (tituloDe(r) || "Sem identificação"), ocTag(r)),
       h("p", { class: "sub" }, [almDe(r.alm) && "Alimentador " + almDe(r.alm), normEq(r.equipe) && "Equipe " + normEq(r.equipe)].filter(Boolean).join(" · ")),
       bl("O que fazer", h("p", {}, o.t ? h("b", {}, o.t) : null, o.t && o.ac ? h("br") : null, o.ac || (o.t ? null : "Ver com o administrador."))),
       bl("Onde", h("p", {}, onde || null, onde ? h("br") : null, h("span", { class: "utm" }, i.p ? "UTM 20S " + P.utm(i.p) : "Sem localização cadastrada"))),
@@ -594,7 +608,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var sub = [r.servico, almDe(r.alm), r.pes && r.pes.data && "PES ✓", r.fotos.length && plural(r.fotos.length, "foto", "fotos"), x.d != null && "a " + km(x.d)].filter(Boolean).join(" · ");
     var pz = r.done ? (r.feitoEm ? "Concluído em " + curto(r.feitoEm) : "Concluído") + (r.feitoPor ? " por " + r.feitoPor.replace(/\s*\(\d+\)$/, "") : "") : prazoEq(r);
     e.append(h("button", { type: "button", class: "abre", onclick: function () { abrir(r.id); } },
-      h("span", { class: "t" }, r.num ? h("small", {}, "Nº " + r.num) : null, h("span", { class: "tit" + (t ? "" : " vazio") }, t || "Sem identificação"), qi.s && h("span", { class: "eqb", style: "--qc:" + qi.c, title: qi.n }, qi.s)),
+      h("span", { class: "t" }, r.num ? h("small", {}, "Nº " + r.num) : null, h("span", { class: "tit" + (t ? "" : " vazio") }, t || "Sem identificação"), ocTag(r), qi.s && h("span", { class: "eqb", style: "--qc:" + qi.c, title: qi.n }, qi.s)),
       (ex || x.i.ruim || rep[r.id]) && h("span", { class: "tags" }, ex && h("span", { class: "tag", style: "--tc:var(--cfrca)" }, "Em execução"), x.i.ruim && h("span", { class: "tag al" }, "Conferir coordenada"), rep[r.id] && h("span", { class: "tag al", title: rep[r.id] }, "Possível repetido")),
       h("span", { class: "s" }, sub || "Sem tipo de serviço"), h("span", { class: "pz" }, pz)));
     if (!r.done) e.append(h("button", { type: "button", class: "p cc", onclick: function () { fechamento(r.id); } }, "Concluir"));
@@ -611,7 +625,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var selo = h("span", { class: "selo " + s }), tit = h("h2", {}), sub = h("p", { class: "sub" });
     function topo() { x.i = info(r); s = r.done ? "feita" : sitEq(r); selo.className = "selo " + s;
       selo.textContent = r.done ? "✔ " + (r.feitoEm ? "Concluído em " + curto(r.feitoEm) : "Concluído") : { venc: "🔴 ", hoje: "🟡 ", prazo: "🟢 ", sem: "⚪ " }[s] + prazoEq(r) + (r.date ? " · prazo " + curto(r.date) : "");
-      tit.textContent = (r.num ? "Nº " + r.num + " · " : "") + (tituloDe(r) || (nova ? "Nova atividade" : "Sem identificação"));
+      tit.textContent = (r.num ? "Nº " + r.num + " · " : "") + (tituloDe(r) || (nova ? "Nova atividade" : "Sem identificação")); var oc = ocTag(r); if (oc) tit.append(oc);
       sub.textContent = [almDe(r.alm) && "Alimentador " + almDe(r.alm), normEq(r.equipe) && "Equipe " + normEq(r.equipe), rep[r.id]].filter(Boolean).join(" · "); }
     topo();
     var acs = h("div", { class: "acs3" },
@@ -864,7 +878,9 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     if (!adm()) return negado("abrir o PES");
     var r = porId(id); if (!r) return; pesR = r;
     var pe = r.pes || {}, i = info(r), mt = chama("montantePES", r.id), acao = String(r.acao || "").trim();
+    if (r.pes && r.pes.oc && !ocValida(r)) { delete r.pes.oc; salvar(r); }
     $("peS").textContent = [numTxt(r), tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
+    $("peOC").hidden = !ocValida(r); if (ocValida(r)) $("peOC").textContent = "OC " + r.pes.oc.num + " válida até " + quandoTxt(r.pes.oc.ate) + ".";
     var gente = chama("pessoasDaEquipe", r.equipe) || [];
     ["peR1", "peR2"].forEach(function (k) { var s = $(k), v = pe[PESK[k]] || ""; s.textContent = ""; s.append(h("option", { value: "" }, "— escolha —"));
       gente.concat(v && gente.indexOf(v) < 0 ? [v] : []).forEach(function (n) { s.append(h("option", { value: n }, n)); }); });
@@ -890,7 +906,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   }
   $("peQtd").addEventListener("change", function () { if (!(+$("peQtd").value >= 1)) $("peQtd").value = "1"; pesPrevia(); });
   function pesDados() { var o = { interrupcao: pesInt }; PESF.forEach(function (k) { o[PESK[k]] = $(k).value.trim(); }); if (pesInt === "NÃO") { o.clientes = "0"; o.duracao = "0"; } return o; }
-  function pesSalvar() { var r = pesR; if (!r) return; r.pes = pesDados(); try { if (r.pes.localidade) localStorage.setItem("pes-localidade", r.pes.localidade); } catch (e) { /* conveniência */ } salvar(r); render(); }
+  function pesSalvar() { var r = pesR; if (!r) return; var oc = r.pes && r.pes.oc; r.pes = pesDados(); if (oc) r.pes.oc = oc; try { if (r.pes.localidade) localStorage.setItem("pes-localidade", r.pes.localidade); } catch (e) { /* conveniência */ } salvar(r); render(); }
   function pesTexto(r, p) {
     p = p || r.pes; var dt = p.data ? fmt(p.data) : "a definir", dur = p.interrupcao === "NÃO" ? "0" : (p.duracao ? String(p.duracao).replace(".", ",") + " h" : "a definir");
     return ["*Informação PES: " + (p.localidade || "—") + "*", "Equipe própria: " + (normEq(r.equipe) || "—"), "", "1º Responsável: " + (p.resp1 || "—"), "2º Responsável: " + (p.resp2 || "—"),
@@ -905,6 +921,33 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   $("peSim").addEventListener("click", function () { interrupcao("SIM"); $("peCli").focus(); });
   $("peNao").addEventListener("click", function () { interrupcao("NÃO"); });
   $("peX").addEventListener("click", function () { pesSalvar(); $("dPES").close(); snack("PES salvo."); });
+  /* número do PES gerado (OC): vale só até o dia e horário informados */
+  function ocValida(r) { var o = r && r.pes && r.pes.oc; return !!(o && o.num && o.ate && Date.now() <= Date.parse(o.ate)); }
+  function quandoTxt(s) { var d = new Date(s), z = function (n) { return String(n).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + d.getFullYear() + " às " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  function ocTag(r) { return ocValida(r) ? h("span", { class: "oc", title: "PES válido até " + quandoTxt(r.pes.oc.ate) }, " - OC: " + r.pes.oc.num) : null; }
+  var ocTimer = null;
+  function agendaOC() {   // quando um número vencer, tira da tela sozinho
+    clearTimeout(ocTimer); var prox = Infinity;
+    state.rows.forEach(function (r) { if (ocValida(r)) prox = Math.min(prox, Date.parse(r.pes.oc.ate)); });
+    if (prox < Infinity) ocTimer = setTimeout(function tenta() { var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && document.querySelector(".detq")) { ocTimer = setTimeout(tenta, 30000); return; } render(); }, Math.min(prox - Date.now() + 1000, 2147483000));
+  }
+  function abreOC(r) {
+    var o = (ocValida(r) && r.pes.oc) || {}, d = o.ate ? new Date(o.ate) : null, z = function (n) { return String(n).padStart(2, "0"); };
+    $("ocS").textContent = [numTxt(r), tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
+    $("ocN").value = o.num || ""; $("ocD").value = d ? d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) : (r.pes && r.pes.data) || hojeISO();
+    $("ocH").value = d ? z(d.getHours()) + ":" + z(d.getMinutes()) : ""; $("ocA").textContent = ""; $("ocDel").hidden = !o.num;
+    $("dOC").showModal(); setTimeout(function () { $("ocN").focus(); }, 50);
+  }
+  $("ocX").addEventListener("click", function () { $("dOC").close(); });
+  $("ocDel").addEventListener("click", function () { var r = pesR; if (r && r.pes) { delete r.pes.oc; salvar(r); } $("dOC").close(); render(); agendaOC(); snack("Número do PES retirado."); });
+  $("ocOk").addEventListener("click", function () {
+    var r = pesR, n = $("ocN").value.trim(), d = $("ocD").value, t = $("ocH").value;
+    if (!n || !d || !t) { $("ocA").textContent = "Preencha o número do PES, o dia e o horário."; return; }
+    var ate = new Date(d + "T" + t + ":00");
+    if (ate.getTime() <= Date.now()) { $("ocA").textContent = "Esse dia e horário já passaram. O PES só vale no dia e horário informados: gere um número novo."; return; }
+    r.pes = r.pes || {}; r.pes.oc = { num: n, ate: ate.toISOString(), em: new Date().toISOString() }; salvar(r); $("dOC").close(); render(); agendaOC();
+    snack("OC " + n + " ligado a " + (tituloDe(r) || "atividade") + " até " + quandoTxt(r.pes.oc.ate) + ".");
+  });
   async function pesCopiar() {
     var falta = []; if (!$("peData").value) falta.push("data da execução"); if (pesInt === "SIM" && !$("peDur").value) falta.push("duração");
     pesSalvar(); var t = pesTexto(pesR), ok = false;
@@ -914,6 +957,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     if (ok) snack("Texto do PES copiado.");
   }
   $("peCopiar").addEventListener("click", pesCopiar);
+  $("peGerar").addEventListener("click", async function () { await pesCopiar(); var r = pesR; $("dPES").close(); abreOC(r); });
 
   /* ---------- relatório e planilha ---------- */
   function vis(r) { return Object.assign({}, r, { eq: (r.num ? "Nº " + r.num + " · " : "") + tituloDe(r), alm: almDe(r.alm), tipo: tipoDe(r) }); }
@@ -2535,7 +2579,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('49')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('50')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
