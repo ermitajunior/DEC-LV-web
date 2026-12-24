@@ -791,8 +791,9 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     $("peRefL").textContent = "";
     if (mt && mt.lista.length) {
       mt.lista.forEach(function (q) { $("peRefL").append(h("option", { value: q.cod })); });
-      if (!pe.referencia) $("peRef").value = mt.lista[0].cod;
-      $("peRefD").textContent = "Sugestão pela rede (" + mt.alm + "): " + mt.lista.map(function (q) { return q.cod + " (" + (q.tipo ? q.tipo.toLowerCase() + ", " : "") + plural(q.trafos, "transformador", "transformadores") + " abaixo)"; }).join(" → ") + ". Confira.";
+      if (!pe.referencia) $("peRef").value = mt.lista.map(function (q) { return q.cod; }).join(" / ");
+      $("peRefL").append(h("option", { value: mt.lista.map(function (q) { return q.cod; }).join(" / ") }));
+      $("peRefD").textContent = "Pela rede (" + (mt.regra || mt.alm) + "): " + mt.lista.map(function (q) { return q.cod + " (" + [q.tipo && q.tipo.toLowerCase(), q.trafos != null && plural(q.trafos, "transformador", "transformadores") + " abaixo"].filter(Boolean).join(", ") + ")"; }).join(" → ") + ". Confira.";
     } else $("peRefD").textContent = mt === null ? "Não achei a posição na rede. Digite o equipamento." : "Nenhuma proteção encontrada a montante. Digite o equipamento.";
     interrupcao(pe.interrupcao || "NÃO"); if (pe.interrupcao === "SIM") { $("peCli").value = pe.clientes != null ? pe.clientes : ""; $("peDur").value = pe.duracao != null ? pe.duracao : ""; }
     $("peA").textContent = ""; $("dPES").showModal(); $("dPES").scrollTop = 0;
@@ -1983,7 +1984,7 @@ function montante(o){let ci,c,k,fora=-1;
  return{r,seg,corte:corte<0?seg.length:corte,total:d,anel:c.anel,ci}}
 // para o PES: as proteções a montante, da mais próxima para a subestação
 function protecoes(o,n){const M=montante(o);if(!M)return null;const c=C[M.ci];
- return{alm:F[CF[M.ci]],lista:M.r.filter(q=>q.x===1).slice(0,n||3).map(q=>({cod:q.t==='Alimentador'?'Alimentador '+cnome(c):nome(q.p),tipo:q.t,dist:Math.round(q.d),trafos:abaixo(c,q.abaixo),p:q.p}))}}
+ return{alm:F[CF[M.ci]],lista:M.r.filter(q=>q.x===1).slice(0,n||3).map(q=>({cod:q.t==='Alimentador'?'Alimentador '+cnome(c):nome(q.p).replace(/[.\s]+$/,''),tipo:q.t,dist:Math.round(q.d),trafos:abaixo(c,q.abaixo),p:q.p}))}}
 const dTxt=d=>d<1000?Math.round(d)+' m':km(d);
 function painelMont(o){const b=el('div');b.id='mont';b.append(el('h3','','Proteção a montante'));const M=montante(o);
  if(!M){b.append(el('p','mut',o.k==='p'&&pt[o.i]===5?'Chave de socorro: fica entre circuitos e não pertence a nenhum deles no KML.':'Não foi possível seguir a rede a partir deste ponto.'));return b}
@@ -2249,7 +2250,10 @@ const eqLV=e=>/linha\s*viva|\blv/i.test(e||''),eqDEC=e=>/dec|rede\s*morta/i.test
 /* PES: proteção a montante pelo mapa da rede 2026 (árvore de cada circuito a partir da subestação) */
 function montantePES(id){const r=CR.find(r=>String(r.id)===String(id));if(!r)return null;const e=eqFind(r.eq);let o=null;
  if(e)o={k:'p',i:e[1]};else{const p=crPos(r);if(!p)return null;const f=F.indexOf(crInfo(r).alm),t=RD.trechoPerto(p[0],p[1],f,true);if(!t||t.d>400)return null;o={k:'l',i:t.i}}
- return RD.protecoes(o,3)}
+ const P=RD.protecoes(o,999);if(!P)return null;const L=P.lista,lv=normEq(r.equipe)==='CAC-LV50',
+  rel=L.find(q=>q.tipo==='Religador'),fus=L.find(q=>/fus/i.test(q.tipo)),al=L.find(q=>q.tipo==='Alimentador')||{cod:'Alimentador '+P.alm,tipo:'Alimentador',trafos:null};
+ /* CAC-LV50: 1º religador + alimentador; CAC-DEC53: 1ª chave fusível + 1º religador + alimentador */
+ return{alm:P.alm,regra:lv?'CAC-LV50: 1º religador e alimentador':'CAC-DEC53: 1ª chave fusível, 1º religador e alimentador',lista:(lv?[rel,al]:[fus,rel,al]).filter(Boolean)}}
 /* ganchos do painel de informação da rede */
 RD.ACOES.ligar=i=>{vis[i]=true;render();avisaAlm()};
 RD.ACOES.soCircuito=i=>{F.forEach((n,j)=>vis[j]=j===i);render();avisaAlm()};
@@ -2437,7 +2441,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('46')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('47')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
