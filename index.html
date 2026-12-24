@@ -242,6 +242,9 @@ html.eqm #fimMin{order:3;margin:6px 2px 0;font-size:14px;font-weight:600}#fimMin
 #dOC{width:min(420px,94vw)}#dOC .l{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:10px 0 3px}#dOC input{width:100%;font-size:18px}#dOC #ocN{font-size:22px;font-weight:700;letter-spacing:.04em}
 #dOC .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ocA{color:var(--late);font-weight:600;min-height:1em}#dOC .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}#dOC .fim button{min-height:48px;padding:0 16px}#dOC .fim .d{margin-right:auto}
 @media(prefers-color-scheme:dark){.oc{color:#5fd38d}#peOC{background:#1e3a2a;color:#9be3b5!important}}
+.oc{font-size:.74em;font-weight:700;margin-left:4px;letter-spacing:-.01em}h2 .oc{font-size:.6em}
+.oc,h2 .oc{display:block;flex-basis:100%;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.015em;font-weight:700;color:#1e8e4e;font-size:13.5px}
+.it.adm .oc{font-size:10.6px;order:9}.eqc .oc{font-size:12.4px}@media(prefers-color-scheme:dark){.oc,h2 .oc{color:#5fd38d}}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1 id="titulo">Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -292,8 +295,9 @@ html.eqm #fimMin{order:3;margin:6px 2px 0;font-size:14px;font-weight:600}#fimMin
  <div class="fim"><button type="button" id="peX">Voltar</button><button type="button" id="peCopiar">Copiar PES</button><button type="button" class="p" id="peGerar">Copiar e gerar PES</button></div></form></dialog>
 <dialog id="dOC" aria-labelledby="ocT"><form method="dialog" onsubmit="return false"><h3 id="ocT">Número do PES gerado</h3><p id="ocS" class="dica"></p>
  <label class="l" for="ocN">Número do PES (OC)</label><input id="ocN" inputmode="numeric" autocomplete="off" placeholder="Ex.: 123456">
- <div class="dois"><div><label class="l" for="ocD">Dia</label><input id="ocD" type="date"></div><div><label class="l" for="ocH">Horário</label><input id="ocH" type="time"></div></div>
- <p class="dica">O número aparece em verde ao lado do equipamento até esse dia e horário. Depois disso ele some e é preciso gerar outro.</p><p id="ocA" role="alert"></p>
+ <label class="l" for="ocD">Dia</label><input id="ocD" type="date">
+ <div class="dois"><div><label class="l" for="ocI">Início</label><input id="ocI" type="time"></div><div><label class="l" for="ocH">Fim</label><input id="ocH" type="time"></div></div>
+ <p class="dica">O número aparece em verde ao lado do equipamento até o horário de fim desse dia. Depois disso ele some e é preciso gerar outro.</p><p id="ocA" role="alert"></p>
  <div class="fim"><button type="button" class="d" id="ocDel" hidden>Retirar</button><button type="button" id="ocX">Voltar</button><button type="button" class="p" id="ocOk">Salvar</button></div></form></dialog>
 <dialog id="dReag"><h3>Reagendar</h3><p id="dReagT"></p><label class="l" for="dReagD">Novo prazo</label><input type="date" id="dReagD"><div class="fim"><button type="button" id="dReagN">Cancelar</button><button type="button" class="p" id="dReagS">Reagendar</button></div></dialog>
 <dialog id="dFim"><h3 id="fimT"></h3><p id="fimS"></p>
@@ -880,7 +884,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var pe = r.pes || {}, i = info(r), mt = chama("montantePES", r.id), acao = String(r.acao || "").trim();
     if (r.pes && r.pes.oc && !ocValida(r)) { delete r.pes.oc; salvar(r); }
     $("peS").textContent = [numTxt(r), tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
-    $("peOC").hidden = !ocValida(r); if (ocValida(r)) $("peOC").textContent = "OC " + r.pes.oc.num + " válida até " + quandoTxt(r.pes.oc.ate) + ".";
+    $("peOC").hidden = !ocValida(r); if (ocValida(r)) $("peOC").textContent = "OC: " + r.pes.oc.num + " - " + janela(r.pes.oc);
     var gente = chama("pessoasDaEquipe", r.equipe) || [];
     ["peR1", "peR2"].forEach(function (k) { var s = $(k), v = pe[PESK[k]] || ""; s.textContent = ""; s.append(h("option", { value: "" }, "— escolha —"));
       gente.concat(v && gente.indexOf(v) < 0 ? [v] : []).forEach(function (n) { s.append(h("option", { value: n }, n)); }); });
@@ -924,7 +928,9 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
   /* número do PES gerado (OC): vale só até o dia e horário informados */
   function ocValida(r) { var o = r && r.pes && r.pes.oc; return !!(o && o.num && o.ate && Date.now() <= Date.parse(o.ate)); }
   function quandoTxt(s) { var d = new Date(s), z = function (n) { return String(n).padStart(2, "0"); }; return isNaN(d) ? "" : z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + d.getFullYear() + " às " + z(d.getHours()) + ":" + z(d.getMinutes()); }
-  function ocTag(r) { return ocValida(r) ? h("span", { class: "oc", title: "PES válido até " + quandoTxt(r.pes.oc.ate) }, " - OC: " + r.pes.oc.num) : null; }
+  function hm(s) { var d = new Date(s); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function janela(o) { var d = new Date(o.ate), dia = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); return "válida " + dia + " - " + (o.ini ? hm(o.ini) + " - " : "até ") + hm(o.ate); }
+  function ocTag(r) { return ocValida(r) ? h("span", { class: "oc", title: "PES " + janela(r.pes.oc) }, "OC: " + r.pes.oc.num + " - " + janela(r.pes.oc)) : null; }
   var ocTimer = null;
   function agendaOC() {   // quando um número vencer, tira da tela sozinho
     clearTimeout(ocTimer); var prox = Infinity;
@@ -935,18 +941,19 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var o = (ocValida(r) && r.pes.oc) || {}, d = o.ate ? new Date(o.ate) : null, z = function (n) { return String(n).padStart(2, "0"); };
     $("ocS").textContent = [numTxt(r), tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
     $("ocN").value = o.num || ""; $("ocD").value = d ? d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) : (r.pes && r.pes.data) || hojeISO();
-    $("ocH").value = d ? z(d.getHours()) + ":" + z(d.getMinutes()) : ""; $("ocA").textContent = ""; $("ocDel").hidden = !o.num;
+    $("ocH").value = d ? z(d.getHours()) + ":" + z(d.getMinutes()) : ""; $("ocI").value = o.ini ? hm(o.ini) : ""; $("ocA").textContent = ""; $("ocDel").hidden = !o.num;
     $("dOC").showModal(); setTimeout(function () { $("ocN").focus(); }, 50);
   }
   $("ocX").addEventListener("click", function () { $("dOC").close(); });
   $("ocDel").addEventListener("click", function () { var r = pesR; if (r && r.pes) { delete r.pes.oc; salvar(r); } $("dOC").close(); render(); agendaOC(); snack("Número do PES retirado."); });
   $("ocOk").addEventListener("click", function () {
-    var r = pesR, n = $("ocN").value.trim(), d = $("ocD").value, t = $("ocH").value;
-    if (!n || !d || !t) { $("ocA").textContent = "Preencha o número do PES, o dia e o horário."; return; }
-    var ate = new Date(d + "T" + t + ":00");
+    var r = pesR, n = $("ocN").value.trim(), d = $("ocD").value, ti = $("ocI").value, t = $("ocH").value;
+    if (!n || !d || !ti || !t) { $("ocA").textContent = "Preencha o número do PES, o dia e os horários de início e fim."; return; }
+    var ini = new Date(d + "T" + ti + ":00"), ate = new Date(d + "T" + t + ":00");
+    if (ate <= ini) { $("ocA").textContent = "O horário de fim precisa ser depois do início."; return; }
     if (ate.getTime() <= Date.now()) { $("ocA").textContent = "Esse dia e horário já passaram. O PES só vale no dia e horário informados: gere um número novo."; return; }
-    r.pes = r.pes || {}; r.pes.oc = { num: n, ate: ate.toISOString(), em: new Date().toISOString() }; salvar(r); $("dOC").close(); render(); agendaOC();
-    snack("OC " + n + " ligado a " + (tituloDe(r) || "atividade") + " até " + quandoTxt(r.pes.oc.ate) + ".");
+    r.pes = r.pes || {}; r.pes.oc = { num: n, ini: ini.toISOString(), ate: ate.toISOString(), em: new Date().toISOString() }; salvar(r); $("dOC").close(); render(); agendaOC();
+    snack("OC: " + n + " - " + janela(r.pes.oc) + ".");
   });
   async function pesCopiar() {
     var falta = []; if (!$("peData").value) falta.push("data da execução"); if (pesInt === "SIM" && !$("peDur").value) falta.push("duração");
@@ -2579,7 +2586,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('50')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('51')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
