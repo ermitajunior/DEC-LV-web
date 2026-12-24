@@ -148,6 +148,13 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 .it{border-left:5px solid var(--qc,var(--line))}.eqb{display:inline-block;vertical-align:3px;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--qc);color:#fff;font-size:12px;font-weight:800;line-height:20px;letter-spacing:.03em}
 .envPend{width:100%;margin:10px 0 2px;min-height:44px}
 .num{display:inline-block;vertical-align:3px;margin-right:6px;padding:0 6px;border:1px solid var(--ink-soft);border-radius:4px;color:var(--ink-soft);font-size:12px;font-weight:700;line-height:18px;font-variant-numeric:tabular-nums}
+#dPES{width:min(560px,96vw);max-height:94vh}#dPES .l{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:10px 0 3px}#dPES .pecab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#dPES .pecab h3{margin:0}#peS{color:var(--ink-soft);font-size:14px}
+#dPES .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}#dPES .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}#dPES .linha{display:flex;gap:8px}#dPES input[readonly]{background:var(--bg);color:var(--ink-soft)}#dPES input:disabled{opacity:.55}
+.pesep{border:0;border-top:2px dashed var(--line);margin:16px 0 4px}.pefix{margin:14px 0 0!important;color:var(--ink)!important;font-size:14px}#peA{margin:8px 0 0!important;color:var(--ink)!important;font-size:14px;min-height:1em}
+#dPES .fim{position:sticky;bottom:-18px;background:var(--surface);margin:12px 0 -18px;padding:8px 0 18px}.seg button[aria-pressed=true]{background:#0d2b45;border-color:#0d2b45;color:#fff}
+.btnPES.ok{border-color:var(--ok);color:var(--ok)}
+@media(max-width:760px){#dPES{width:100vw;max-width:100vw;max-height:100vh;height:100vh;margin:0;border-radius:0}#dPES .tres{grid-template-columns:1fr 1fr}}
+#dPES .fim{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}#dPES .fim>*{margin:0}
 </style></head><body>
 <div class="wrap">
  <div class="head"><h1>Cronograma de reincidência</h1><span id="prog"></span><span id="saveMsg" role="status"></span></div>
@@ -171,6 +178,24 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
 </div>
 <div id="snack" role="status"></div>
 <div id="lightbox" role="dialog" aria-label="Foto ampliada"><img alt="Foto ampliada"></div>
+<dialog id="dPES" aria-labelledby="peT"><form id="peF" method="dialog"><div class="pecab"><h3 id="peT">PES</h3><span id="peS"></span></div>
+ <label class="l" for="peLoc">Informação PES: Localidade</label><input id="peLoc">
+ <label class="l">Equipe própria</label><input id="peEq" readonly>
+ <div class="dois"><div><label class="l" for="peR1">1º Responsável</label><input id="peR1"></div><div><label class="l" for="peR2">2º Responsável</label><input id="peR2"></div></div>
+ <hr class="pesep">
+ <span class="l">Interrupção</span><div class="seg" role="radiogroup" aria-label="Interrupção"><button type="button" data-v="SIM" id="peSim">SIM</button><button type="button" data-v="NÃO" id="peNao">NÃO</button></div>
+ <label class="l" for="peEnd">Endereço</label><div class="linha"><input id="peEnd"><button type="button" id="peBEnd">Buscar</button></div><div class="dica" id="peEndD"></div>
+ <label class="l">Coordenada</label><input id="peCo" readonly>
+ <label class="l" for="peRef">Equipamento da referência (proteção a montante)</label><input id="peRef" list="peRefL"><datalist id="peRefL"></datalist><div class="dica" id="peRefD"></div>
+ <div class="dois"><div><label class="l" for="peCli">Clientes atingidos</label><input id="peCli" type="number" min="0" inputmode="numeric"></div><div><label class="l" for="peDur">Duração desl. (horas)</label><input id="peDur" type="number" min="0" step="0.5" inputmode="decimal"></div></div>
+ <label class="l" for="peData">Data da execução</label><input id="peData" type="date">
+ <hr class="pesep">
+ <div class="dois"><div><label class="l" for="peEqs">Equipes</label><input id="peEqs"></div><div><label class="l" for="peQtd">Qtd. equipes</label><input id="peQtd" type="number" min="0" inputmode="numeric"></div></div>
+ <div class="tres"><div><label class="l" for="pePes">Equipe pesada</label><input id="pePes"></div><div><label class="l" for="peLev">Equipe leve</label><input id="peLev"></div><div><label class="l" for="peLV">Equipe LV</label><input id="peLV"></div></div>
+ <label class="l" for="peDesc">Descrição do serviço</label><textarea id="peDesc"></textarea>
+ <p class="pefix">Supervisor DEOP: <b>Geneci Ermita Junior</b><br>Líder DEOP: <b>Filipe Kelven</b></p>
+ <p id="peA" role="status"></p>
+ <div class="fim"><button type="button" class="p" id="peCopiar">Copiar PES</button><button type="button" id="peSalvar">Salvar</button><button type="button" id="peX">Voltar</button></div></form></dialog>
 <dialog id="dReag"><h3>Reagendar</h3><p id="dReagT"></p><label class="l" for="dReagD">Novo prazo</label><input type="date" id="dReagD"><div class="fim"><button type="button" id="dReagN">Cancelar</button><button type="button" class="p" id="dReagS">Reagendar</button></div></dialog>
 <dialog id="dFim"><h3 id="fimT"></h3><p id="fimS"></p>
  <div class="dois"><div><label class="l" for="fimD">Realizado em</label><input type="date" id="fimD"></div><div><label class="l" for="fimH">Hora</label><input type="time" id="fimH"></div></div>
@@ -421,6 +446,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var e = h("article", { class: "it" + (r.done ? " done" : "") + (ab ? " aberto" : ""), "data-id": r.id, style: "--tc:var(--" + tipoDe(r).toLowerCase() + ");--qc:" + eqInfo(r.equipe).c });
     var bt = h("button", { type: "button", class: "abre", "aria-expanded": String(ab), onclick: function () { ab ? fechar() : abrir(r.id); } }); bt.append.apply(bt, cabeca(x, rep).filter(Boolean));
     var ac = h("div", { class: "acs" }, r.done ? h("button", { type: "button", class: "zap", onclick: function () { fechamento(r.id); } }, "WhatsApp") : x.i.p && h("a", { class: "btn", target: "_blank", rel: "noopener", href: nav(x.i.p) }, "Navegar"), x.i.p && h("button", { type: "button", onclick: function () { chama("verNoMapa", r.id); } }, "Mapa"),
+      h("button", { type: "button", class: "so-adm btnPES" + (r.pes && r.pes.data ? " ok" : ""), title: "PES", onclick: function () { abrePES(r.id); } }, r.pes && r.pes.data ? "PES ✓" : "PES"),
       h("button", { type: "button", class: r.done ? null : "p", onclick: function () { r.done ? concluir(r.id, false) : fechamento(r.id); } }, r.done ? "Reabrir" : "Concluir"));
     e.append(h("div", { class: "lin" }, bt, ac)); if (ab) e.append(editor(r, x, rep, bt)); return e;
   }
@@ -621,6 +647,69 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     if (!ok) { var a = h("textarea", { value: t, style: "position:fixed;top:0;opacity:0" }); document.body.append(a); a.select(); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); }
     snack(ok ? "Lista de " + plural(L.length, "pendente copiada", "pendentes copiada") + ". Cole no WhatsApp." : "Não consegui copiar neste aparelho.", null, 6000);
   }
+
+  /* ---------- PES (administrador) ---------- */
+  var pesR = null, pesInt = "NÃO", PESF = ["peLoc", "peR1", "peR2", "peEnd", "peRef", "peCli", "peDur", "peData", "peEqs", "peQtd", "pePes", "peLev", "peLV", "peDesc"];
+  var PESK = { peLoc: "localidade", peR1: "resp1", peR2: "resp2", peEnd: "endereco", peRef: "referencia", peCli: "clientes", peDur: "duracao", peData: "data", peEqs: "equipes", peQtd: "qtdEquipes", pePes: "pesada", peLev: "leve", peLV: "lv", peDesc: "descricao" };
+  function interrupcao(v) { pesInt = v; $("peSim").setAttribute("aria-pressed", String(v === "SIM")); $("peNao").setAttribute("aria-pressed", String(v === "NÃO"));
+    ["peCli", "peDur"].forEach(function (k) { $(k).disabled = v === "NÃO"; if (v === "NÃO") $(k).value = "0"; else if ($(k).value === "0") $(k).value = ""; }); }
+  function sigla(e) { var q = eqInfo(e); return q.s || e || ""; }
+  async function buscaEndereco(p, auto) {
+    if (!p) { $("peEndD").textContent = "Sem coordenada para buscar o endereço."; return; }
+    $("peEndD").textContent = "Buscando endereço…";
+    try {
+      var rs = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=pt-BR&lat=" + p[0].toFixed(6) + "&lon=" + p[1].toFixed(6)), j = await rs.json(), a = j.address || {};
+      var rua = [a.road || a.pedestrian || a.footway || a.track, a.house_number].filter(Boolean).join(", "), bairro = a.suburb || a.neighbourhood || a.quarter || a.hamlet || "", cid = a.city || a.town || a.village || a.municipality || "";
+      var txt = [rua, bairro, cid].filter(Boolean).join(" - ") || j.display_name || "";
+      if (txt && (!auto || !$("peEnd").value.trim())) $("peEnd").value = txt;
+      if (cid && !$("peLoc").value.trim()) $("peLoc").value = cid + (a.state_code ? "/" + a.state_code : a.state === "Rondônia" ? "/RO" : "");
+      $("peEndD").textContent = txt ? "Endereço aproximado pelo mapa (OpenStreetMap). Confira." : "Endereço não encontrado. Digite.";
+    } catch (e) { $("peEndD").textContent = "Sem internet para buscar o endereço. Digite."; }
+  }
+  function abrePES(id) {
+    if (!adm()) return negado("abrir o PES");
+    var r = porId(id); if (!r) return; pesR = r; fechar(true); render();
+    var pe = r.pes || {}, i = info(r), mt = chama("montantePES", r.id), acao = String(r.acao || "").trim();
+    $("peS").textContent = [numTxt(r), tituloDe(r) || "Sem identificação", almDe(r.alm)].filter(Boolean).join(" · ");
+    PESF.forEach(function (k) { $(k).value = pe[PESK[k]] != null ? pe[PESK[k]] : ""; });
+    $("peEq").value = sigla(r.equipe) + (normEq(r.equipe) ? " — " + normEq(r.equipe) : "");
+    $("peCo").value = i.p ? "UTM 20S " + P.utm(i.p) : (r.coord || "sem coordenada");
+    if (!pe.equipes) $("peEqs").value = sigla(r.equipe);
+    if (!pe.descricao) $("peDesc").value = [r.servico, acao && acao !== ACAO && acao !== ACAO_PT ? acao : (r.servico ? "" : acao)].filter(Boolean).join(": ");
+    if (!pe.localidade) try { $("peLoc").value = localStorage.getItem("pes-localidade") || ""; } catch (e) { /* conveniência */ }
+    $("peRefL").textContent = "";
+    if (mt && mt.lista.length) {
+      mt.lista.forEach(function (q) { $("peRefL").append(h("option", { value: q.cod })); });
+      if (!pe.referencia) $("peRef").value = mt.lista[0].cod;
+      $("peRefD").textContent = "Sugestão pela rede (" + mt.alm + "): " + mt.lista.map(function (q) { return q.cod + " (" + plural(q.trafos, "transformador", "transformadores") + " abaixo)"; }).join(" → ") + ". Confira.";
+    } else $("peRefD").textContent = mt === null ? "Não achei a posição na rede. Digite o equipamento." : "Nenhuma proteção encontrada a montante. Digite o equipamento.";
+    interrupcao(pe.interrupcao || "NÃO"); if (pe.interrupcao === "SIM") { $("peCli").value = pe.clientes != null ? pe.clientes : ""; $("peDur").value = pe.duracao != null ? pe.duracao : ""; }
+    $("peA").textContent = ""; $("dPES").showModal(); $("dPES").scrollTop = 0;
+    if (!pe.endereco) buscaEndereco(i.p, true); else $("peEndD").textContent = "";
+    $("peBEnd").onclick = function () { buscaEndereco(i.p, false); };
+  }
+  function pesDados() { var o = { interrupcao: pesInt }; PESF.forEach(function (k) { o[PESK[k]] = $(k).value.trim(); }); if (pesInt === "NÃO") { o.clientes = "0"; o.duracao = "0"; } return o; }
+  function pesSalvar() { var r = pesR; if (!r) return; r.pes = pesDados(); try { if (r.pes.localidade) localStorage.setItem("pes-localidade", r.pes.localidade); } catch (e) { /* conveniência */ } salvar(r); render(); }
+  function pesTexto(r) {
+    var p = r.pes, dt = p.data ? fmt(p.data) : "a definir", dur = p.interrupcao === "NÃO" ? "0" : (p.duracao ? String(p.duracao).replace(".", ",") + " h" : "a definir");
+    return ["*Informação PES: " + (p.localidade || "—") + "*", "Equipe própria: " + (sigla(r.equipe) || "—"), "", "1º Responsável: " + (p.resp1 || "—"), "2º Responsável: " + (p.resp2 || "—"),
+      "", "- - - - - - - - - - - - - - - - - - - -", "", "Interrupção: " + p.interrupcao, "Endereço: " + (p.endereco || "—"), "Coordenada: " + $("peCo").value,
+      "Equipamento da referência: " + (p.referencia || "—"), "Quantidade de clientes atingidos: " + (p.interrupcao === "NÃO" ? "0" : p.clientes || "a definir"),
+      "Data da Execução: " + dt, "Duração Desl: " + dur, "", "- - - - - - - - - - - - - - - - - - - -", "",
+      "Equipes: " + (p.equipes || "—"), "Qtd. Equipes: " + (p.qtdEquipes || "—"), "Equipe Pesada: " + (p.pesada || "—"), "Equipe Leve: " + (p.leve || "—"), "Equipe LV: " + (p.lv || "—"),
+      "Descrição do Serviço: " + (p.descricao || "—") + (r.num ? " (Nº " + r.num + " · " + (tituloDe(r) || "") + ")" : ""), "", "Supervisor DEOP: Geneci Ermita Junior", "Lider DEOP: Filipe Kelven"].join("\n");
+  }
+  $("peSim").addEventListener("click", function () { interrupcao("SIM"); $("peCli").focus(); });
+  $("peNao").addEventListener("click", function () { interrupcao("NÃO"); });
+  $("peSalvar").addEventListener("click", function () { pesSalvar(); $("dPES").close(); snack("PES salvo."); });
+  $("peX").addEventListener("click", function () { $("dPES").close(); });
+  $("peCopiar").addEventListener("click", async function () {
+    var falta = []; if (!$("peData").value) falta.push("data da execução"); if (pesInt === "SIM" && !$("peDur").value) falta.push("duração");
+    pesSalvar(); var t = pesTexto(pesR), ok = false;
+    try { if (navigator.clipboard) { await navigator.clipboard.writeText(t); ok = true; } } catch (e) { /* tenta o modo antigo */ }
+    if (!ok) { var a = h("textarea", { value: t, style: "position:fixed;top:0;opacity:0" }); $("dPES").append(a); a.select(); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); }
+    $("peA").textContent = (ok ? "PES copiado. Cole no WhatsApp ou no e-mail." : "Não consegui copiar neste aparelho.") + (falta.length ? " Falta preencher: " + falta.join(", ") + "." : "");
+  });
 
   /* ---------- relatório e planilha ---------- */
   function vis(r) { return Object.assign({}, r, { eq: (r.num ? "Nº " + r.num + " · " : "") + tituloDe(r), alm: almDe(r.alm), tipo: tipoDe(r) }); }
@@ -1751,6 +1840,22 @@ function servicosVoltam(L){L.forEach(s=>{delete ST.del[s.id];toca(s);ST.services
 function normEq(s){s=String(s||'').trim();return/linha\s*viva|\blv\b/i.test(s)?'LINHA VIVA':/dec|rede\s*morta|linha\s*morta/i.test(s)?'DEC (rede morta)':s}
 function eqUlt(){try{const u=localStorage.getItem('cron-equipe');if(u)return u}catch(e){}return'DEC (rede morta)'}
 const eqLV=e=>/linha\s*viva/i.test(e||''),eqDEC=e=>/dec|rede\s*morta/i.test(e||''),eqCor=e=>eqLV(e)?'#0e6ea8':eqDEC(e)?'#8a4fbf':'#fff',eqSig=e=>eqLV(e)?'LV':eqDEC(e)?'DEC':'📅';
+/* PES: proteção a montante. Cada alimentador é uma árvore que sai da subestação (ponto 0).
+   Chave em série no caminho conta sempre; chave num ponto de derivação só conta se o serviço está num ramal (não no tronco). */
+let PAR=null,NF,TAM,FIL,EQAT;
+function prepGrafo(){if(PAR)return;const n=O.length,adj=Array.from({length:n},()=>[]);for(let k=0;k<S.length;k+=2){const a=S[k],b=S[k+1];if(O[a]===O[b]){adj[a].push(b);adj[b].push(a)}}
+ const se=ll(0),raiz=F.map(()=>-1),rd=F.map(()=>1e18);for(let i=0;i<n;i++){const p=ll(i),d=(p[0]-se[0])**2+(p[1]-se[1])**2;if(d<rd[O[i]]){rd[O[i]]=d;raiz[O[i]]=i}}
+ PAR=new Int32Array(n).fill(-2);const ord=[];raiz.forEach(r=>{if(r<0)return;PAR[r]=-1;const q=[r];for(let h=0;h<q.length;h++){const x=q[h];ord.push(x);for(const y of adj[x])if(PAR[y]===-2){PAR[y]=x;q.push(y)}}});
+ TAM=new Int32Array(n).fill(1);NF=new Int32Array(n);for(let k=ord.length-1;k>=0;k--){const x=ord[k],p=PAR[x];if(p>=0){TAM[p]+=TAM[x];NF[p]++}}
+ FIL=adj.map((l,i)=>l.filter(y=>PAR[y]===i));EQAT=new Map();E.forEach(e=>{(EQAT.get(e[1])||EQAT.set(e[1],[]).get(e[1])).push(e)})}
+function noPerto(lat,lon,f){let b=null,bd=1e18;const a=Math.floor(lat*500),c=Math.floor(lon*500);for(let r=0;r<=12&&!(b!=null&&r>2);r++)for(let x=a-r;x<=a+r;x++)for(let y=c-r;y<=c+r;y++){if(Math.max(Math.abs(x-a),Math.abs(y-c))!=r)continue;for(const i of G.get(x+','+y)||[]){if(f>=0&&O[i]!==f)continue;const p=ll(i),d=(p[0]-lat)**2+(p[1]-lon)**2;if(d<bd){bd=d;b=i}}}return b}
+function trafosAbaixo(i){let c=0;const st=[i];while(st.length){const x=st.pop();for(const e of EQAT.get(x)||[])if(e[2]===0)c++;for(const y of FIL[x])st.push(y)}return c}
+function montantePES(id){const r=CR.find(r=>String(r.id)===String(id));if(!r)return null;prepGrafo();let i=null;const e=eqFind(r.eq);
+ if(e)i=e[1];else{const p=crPos(r);if(!p)return null;const f=F.indexOf(crInfo(r).alm);i=noPerto(p[0],p[1],f>=0?f:-1)}if(i==null||PAR[i]===-2)return null;
+ const out=[];let x=PAR[i],c=i;while(x>=0&&out.length<3){const pr=(EQAT.get(x)||[]).filter(q=>q[2]===1);if(pr.length){let ab=null;
+   if(NF[x]<=1)ab=x;else{const k=FIL[x],tr=k.reduce((a,b)=>TAM[b]>TAM[a]?b:a,k[0]),lat=k.length-1;if(c!==tr&&(pr.length>=lat||lat===1))ab=c}
+   if(ab!=null)pr.forEach(q=>{if(out.length<3)out.push({cod:q[0].slice(2),bruto:q[0],trafos:trafosAbaixo(ab),serie:NF[x]<=1})})}c=x;x=PAR[x]}
+ return{alm:F[O[i]],lista:out}}
 function crAll(){const m=crl.getLayers();if(!m.length)return;map.fitBounds(L.featureGroup(m).getBounds(),{maxZoom:16,padding:[40,40]})}
 function mapaLinha(id){const r=CR.find(r=>r.id==id),p=r&&crPos(r);if(!p)return false;$('#crc').checked=true;if(r.done)$('#crd').checked=true;drawCron();if(innerWidth<=800&&!$('#side').classList.contains('min'))painel();map.invalidateSize({animate:false});map.setView(p,17,{animate:false});CRM.get(String(id))?.openPopup();return true}
 function servicoDe(id){return ST.services.find(s=>s.cr!=null&&s.cr==id)}
@@ -1925,7 +2030,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('39')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('40')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
@@ -2067,6 +2172,7 @@ function linhaEditada(r){mapa().linhaEditada(r)}
 function linhaExcluida(id){return mapa().linhaExcluida(id)}
 function servicosVoltam(L){mapa().servicosVoltam(L)}
 function fotosServico(id){return mapa().servicoDe(id)?.fo.map(f=>f.url)}
+function montantePES(id){try{return mapa().montantePES(id)}catch(e){return null}}
 function statusServico(id){return mapa().servicoDe(id)?.st}
 function linhaMudou(id,feito){mapa().linhaMudou(id,feito)}
 function servicoMudou(id,feito){cron().concluir(id,feito,true)}
