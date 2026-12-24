@@ -528,7 +528,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var m = $("mostra"); m.hidden = !nf; m.textContent = "";
     if (nf) m.append("Mostrando " + L.length + " de " + state.rows.length, h("button", { type: "button", onclick: function () { ["busca", "fEquipe", "fAlm"].forEach(function (k) { $(k).value = ""; }); lembrar(); render(); } }, "Limpar filtros"));
     var eqO = $("fEquipe").selectedOptions[0];
-    chama("filtroCron", { equipe: $("fEquipe").value && eqO ? eqO.textContent : "", alm: $("fAlm").value, busca: $("busca").value, ids: tela.map(function (r) { return String(r.id); }) });
+    chama("filtroCron", { equipe: $("fEquipe").value && eqO ? eqO.textContent : "", alm: $("fAlm").value, busca: $("busca").value, ids: filtra(true).map(function (r) { return String(r.id); }) });   // contadores (Vencidas, Hoje…) não escondem pinos do mapa
     var nsel = ["fEquipe", "fAlm"].filter(function (k) { return $(k).value; }).length;
     $("btnFiltros").textContent = "Filtros" + (nsel ? " (" + nsel + ")" : "");
     var np = tela.filter(function (r) { return !r.done; }).length;
@@ -561,7 +561,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     var ord = { venc: 0, hoje: 1, prazo: 2, sem: 3 };
     L.sort(function (a, b) { return ord[sitEq(a)] - ord[sitEq(b)] || (a.date || "9999").localeCompare(b.date || "9999") || (a.num || 0) - (b.num || 0); });
     tela = L; var box = $("lista"); box.textContent = ""; $("mostra").hidden = true;
-    chama("filtroCron", { equipe: time, alm: "", busca: $("busca").value, ids: L.map(function (r) { return String(r.id); }) });
+    var qm = norm($("busca").value);   // no mapa a equipe vê todas as pendentes (cor da equipe no pino); só a busca filtra
+    chama("filtroCron", { equipe: "", alm: "", busca: $("busca").value, ids: state.rows.filter(function (r) { return !r.done && (!qm || norm([r.eq, r.alm, almDe(r.alm), r.servico, tipoDe(r), r.obs, r.num].join(" ")).indexOf(qm) >= 0); }).map(function (r) { return String(r.id); }) });
     if (d) return box.append(detalhe(d));
     var NOME = { venc: "Vencidas", hoje: "Vence hoje", prazo: "No prazo", sem: "Sem prazo" }, ult = null;
     L.forEach(function (r) {
@@ -1191,6 +1192,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
       lembrar(); if (aberto == null) render();
     },
     situacao: function (k) { fechar(true); ["busca", "fEquipe", "fAlm"].forEach(function (x) { $(x).value = ""; }); situacao = { late: "late", done: "done", hoje: "hoje", prazo: "prazo", pend: "prazo" }[k] || "pend"; faixa = { late: "venc", hoje: "hoje", pend: "prazo", prazo: "prazo" }[k] || ""; render(); window.scrollTo(0, 0); },
+    limparFiltros: function () { ["busca", "fEquipe", "fAlm"].forEach(function (k) { $(k).value = ""; }); try { lembrar(); } catch (x) { /* sem memória */ } render(); },
     verEquipe: function (e) { fechar(true); detalheId = null; ["busca", "fAlm"].forEach(function (x) { $(x).value = ""; }); situacao = "pend"; faixa = "";
       if (adm()) { $("fEquipe").value = norm(normEq(e)); if ($("fEquipe").selectedIndex < 0) $("fEquipe").value = ""; } else verTodas = normEq(e) !== meuTime(); render(); window.scrollTo(0, 0); },
     ocupados: function () { return [aberto, fim && fim.r.id].filter(function (x) { return x != null; }); },
@@ -1923,6 +1925,7 @@ html:not(.adm) .so-adm{display:none!important}
 #info .ativ{display:block;width:100%;text-align:left;margin:4px 0;background:var(--bg2)}
 #mont{border-top:1px solid var(--line);padding:10px 0 4px}#mont h3{font-size:12px;margin:0 0 2px}#mont .pri{background:#fff3b0;color:#3a3000;font-weight:600}#mont .pri small{color:#5a4d00;font-weight:400}#mont p{margin:6px 0 0}#mont .avi{color:#b07800;font-size:13px}#mont summary{min-height:34px;padding-top:6px}
 #mais{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+#crFil{margin:6px 0;background:#fff3cd;color:#664d03;border-radius:8px;padding:6px 8px;font-size:13px}#crFil button{margin-left:6px;min-height:32px;padding:0 10px}#crFil[hidden]{display:none}
 #map .tog{position:absolute;top:10px;right:10px;z-index:850;background:#fff;border-radius:22px;padding:4px;display:flex;box-shadow:0 2px 8px #0006}#map .tog button{border:0;border-radius:18px;padding:0 13px;min-height:36px;background:none;color:#1c2430;font:600 13px system-ui,sans-serif}#map .tog button[aria-pressed=true]{background:#0d2b45;color:#fff}
 .pn{width:40px!important;height:40px!important;border-width:3px!important}.pn span{font-size:12px!important}
 #dica{position:absolute;left:50%;transform:translateX(-50%);bottom:28px;z-index:900;background:#1c2123e6;color:#f3f4f1;border-radius:8px;padding:5px 12px;font:13px system-ui,sans-serif;pointer-events:none;text-align:center;max-width:70%}
@@ -2375,7 +2378,8 @@ function drawCron(){const ab=[...CRM].find(([,k])=>k.isPopupOpen())?.[0];crl.cle
     .bindPopup(`<b style="font-size:15px">${r.num?'Nº '+r.num+' · ':''}${esc(r.eq||'Sem identificação')}</b><br>${[esc(r.alm),esc(r.equipe),+r.reinc?'Reincidência '+r.reinc:''].filter(Boolean).join(' · ')}<br><b style="color:${c}">${r.done?'Concluído':late?'Atrasado':'A fazer'}</b> · prazo ${r.date?r.date.split('-').reverse().join('/'):'sem data'}<br><small>UTM 20S: ${fc(p)}</small>${r.obs?'<br><small>'+esc(r.obs.slice(0,140))+'</small>':''}<br><button class="p" onclick="parent.concluirLinha(${q})">${r.done?'Reabrir':'Concluir'}</button><button onclick="parent.verNoCron(${q})">Editar</button><button ${servicoDe(r.id)?'':'class="so-adm"'} onclick="crSrv(CR.find(r=>r.id==${q}))">${servicoDe(r.id)?'Abrir serviço':'Criar serviço'}</button><br><a target="_blank" href="${nav(p)}">Navegar até aqui</a>`).addTo(crl);CRM.set(String(r.id),k)})}
  if(ab&&CRM.has(ab)){const au=map.options.autoPan;CRM.get(ab).openPopup()}
  drawL2();
- $('#crs').textContent=$('#crc').checked?`${CRM.size} no mapa`+(out.length?`, ${out.length} sem localização: ${out.slice(0,12).join(', ')}${out.length>12?'…':''}`:''):'Itens ocultos.'}
+ $('#crs').textContent=$('#crc').checked?`${CRM.size} no mapa`+(out.length?`, ${out.length} sem localização: ${out.slice(0,12).join(', ')}${out.length>12?'…':''}`:''):'Itens ocultos.';avisoFiltro()}
+function avisoFiltro(){const fl=(parent.filtroAtual&&parent.filtroAtual())||{},q=[fl.busca&&'busca '+fl.busca,fl.equipe&&'equipe '+fl.equipe,fl.alm].filter(Boolean);let a=$('#crFil');if(!a){a=document.createElement('p');a.id='crFil';$('#crs').after(a)}a.hidden=!q.length;a.textContent=q.length?'Filtro do cronograma: '+q.join(', ')+' ':'';if(q.length){const b=document.createElement('button');b.type='button';b.textContent='Mostrar todas';b.onclick=()=>parent.limparFiltrosCron();a.append(b)}}
 function drawL2(){const st=$('#fs').value,t=$('#ft').value.toLowerCase(),fd=$('#fd').value,fr=$('#fr').value.toLowerCase(),IDS=parent.idsVisiveis&&parent.idsVisiveis(),R=CR.filter(r=>!servicoDe(r.id)&&(!IDS||IDS.has(String(r.id))||r.done&&$('#crd').checked)&&(!r.done||parent.ehAdmin())&&(st?(st=='Concluído')==!!r.done&&st!='Em execução':!r.done||$('#crd').checked)&&(!fd||r.date==fd)&&(!fr||(r.equipe||'').toLowerCase().includes(fr))&&(!t||[r.eq,r.alm,r.equipe,r.obs].join(' ').toLowerCase().includes(t))&&(i=>i<0||vis[i])(F.indexOf(crInfo(r).alm)));
  $('#list2').innerHTML=R.map(r=>`<div class="it" onclick="parent.verNoMapa('${r.id}')"><b>${esc(r.eq)||'Sem identificação'}</b><span class="bd" style="background:${r.done?'#2e9e5b':'#8a6a00'}">${r.done?'Concluído':'A fazer'}</span><br><small>${[esc(r.alm),r.date?r.date.split('-').reverse().join('/'):'sem data',esc(r.equipe)].filter(Boolean).join(' · ')}</small><br><small><a href="#" onclick="event.stopPropagation();parent.verNoCron('${r.id}');return false" style="color:var(--pri)">editar</a> <button onclick="event.stopPropagation();parent.concluirLinha('${r.id}')" style="padding:2px 8px;font-size:12px;float:right">${r.done?'↺ Reabrir':'✔ Concluir'}</button></small></div>`).join('')||($('#list').innerHTML?'':'<div class="it"><small>Nada com esses filtros.</small></div>')}
 function posServ(s){return pt(s)}
@@ -2459,7 +2463,8 @@ const mapa=()=>fM.contentWindow,linha=id=>cron().getState().rows.find(r=>String(
 /* filtros ligados: o que o cronograma mostra é o que o mapa mostra */
 let IDS=null,_fl=false,_fT;
 function idsVisiveis(){return IDS}
-function filtroCron(o){IDS=new Set(o.ids);const so=_fl;clearTimeout(_fT);_fT=setTimeout(()=>{try{so?mapa().redesenha():mapa().aplicaFiltro(o)}catch(e){}},120)}
+let FILT={};function filtroAtual(){return FILT}function limparFiltrosCron(){try{cron().limparFiltros()}catch(e){}}
+function filtroCron(o){IDS=new Set(o.ids);FILT=o;const so=_fl;clearTimeout(_fT);_fT=setTimeout(()=>{try{so?mapa().redesenha():mapa().aplicaFiltro(o)}catch(e){}},120)}
 function filtroMapa(o){_fl=true;try{cron().filtrar(o)}catch(e){}_fl=false}
 let _t;function cronMudou(){clearTimeout(_t);_t=setTimeout(()=>{empurrar();if(!$('#vIni').hidden)iniRender();if(!$('#vHis').hidden)histRender()},250)}
 function empurrar(){try{mapa().mapaCron(cron().getState().rows)}catch(e){}}
@@ -2586,7 +2591,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('51')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('52')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
