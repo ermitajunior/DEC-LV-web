@@ -1809,7 +1809,7 @@ html:not(.adm) .so-adm{display:none!important}#gpsBox[hidden]{display:none!impor
 
 <div class="row"><div><label>Prazo</label><input type="date" id="da"><small id="daDica" style="display:block;color:var(--mut);margin-top:2px"></small></div><div><label>Status</label><select id="st"><option>Programado</option><option>Em execução</option><option>Concluído</option></select></div><div><label>Equipe</label><select id="re"><option>CAC-LV50</option><option>CAC-DEC53</option></select></div></div>
 <div class="row"><div><label>Equipamento (código)</label><input id="eq" placeholder="opcional"><small id="eqi" style="color:var(--mut)"></small></div><div><label>Coordenada UTM (X Y, zona 20S)</label><input id="co" placeholder="667212 8735220"><button type="button" onclick="(async()=>{const g=await parent.gpsAgora(30000);if(g){$('#co').value=fc(g.p);gmUpd()}})()" style="margin-top:4px">Usar onde estou</button></div></div>
-<div class="row"><div><label>Início</label><input type="time" id="hi"></div><div><label>Fim</label><input type="time" id="hf"></div></div><label>Material usado</label><input id="mt">
+<div style="display:none"><input type="time" id="hi"><input type="time" id="hf"></div><label>Material usado</label><input id="mt">
 <div class="gm" id="gm" style="display:none"><div class="row"><a id="gma" target="_blank" rel="noopener">Abrir no Google Maps ↗</a><a id="gsv" target="_blank" rel="noopener">Street View ↗</a><a id="gnv" target="_blank" rel="noopener">Navegar até aqui ↗</a></div></div>
 <label>Ações</label><div id="acs"></div><div class="row"><input id="nac" placeholder="nova ação…"><button type="button" onclick="addAc()" style="flex:none">+</button></div>
 <label>Observações</label><textarea id="ob" rows="3"></textarea>
@@ -2441,7 +2441,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('47')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('48')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
