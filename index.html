@@ -191,7 +191,7 @@ html:not(.adm) .so-adm{display:none!important}.app #mPrint{display:none}
  <div class="dois"><div><label class="l" for="peCli">Clientes atingidos</label><input id="peCli" type="number" min="0" inputmode="numeric"></div><div><label class="l" for="peDur">Duração desl. (horas)</label><input id="peDur" type="number" min="0" step="0.5" inputmode="decimal"></div></div>
  <label class="l" for="peData">Data da execução</label><input id="peData" type="date">
  <hr class="pesep">
- <div class="dois"><div><label class="l" for="peEqs">Equipes</label><input id="peEqs"></div><div><label class="l" for="peQtd">Qtd. equipes</label><input id="peQtd" type="number" min="0" inputmode="numeric"></div></div>
+ <div class="dois"><div><label class="l" for="peEqs">Equipes</label><input id="peEqs"></div><div><label class="l" for="peQtd">Qtd. equipes</label><input id="peQtd" type="number" min="1" step="1" inputmode="numeric"></div></div>
  <div class="tres"><div><label class="l" for="pePes">Equipe pesada</label><input id="pePes"></div><div><label class="l" for="peLev">Equipe leve</label><input id="peLev"></div><div><label class="l" for="peLV">Equipe LV</label><input id="peLV"></div></div>
  <label class="l" for="peDesc">Descrição do serviço</label><textarea id="peDesc"></textarea>
  <p class="pefix">Supervisor DEOP: <b>Geneci Ermita Junior</b><br>Líder DEOP: <b>Filipe Kelven</b></p>
@@ -657,15 +657,26 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     ["peCli", "peDur"].forEach(function (k) { $(k).disabled = v === "NÃO"; if (v === "NÃO") $(k).value = "0"; else if ($(k).value === "0") $(k).value = ""; }); if (pesR && $("peTxt")) pesPrevia(); }
   async function buscaEndereco(p, auto) {
     if (!p) { $("peEndD").textContent = "Sem coordenada para buscar o endereço."; return; }
-    $("peEndD").textContent = "Buscando endereço…";
+    /* rua mais próxima (internet, OpenStreetMap) - bairro - cidade (limites do IBGE gravados no app, funcionam sem internet) */
+    var lg = chama("lugarDe", p) || {}, bairro = lg.bairro || "", cid = lg.cidade || "", rua = "", online = true;
+    function monta() {
+      var txt = [rua, bairro || (cid ? "Zona rural" : ""), cid].filter(Boolean).join(" - "), v = $("peEnd").value.trim();
+      if (txt && (!auto || !v || v === buscaEndereco.ult)) { $("peEnd").value = txt; buscaEndereco.ult = txt; }
+      if (cid && !$("peLoc").value.trim()) $("peLoc").value = cid + "/RO";
+      if (typeof pesPrevia === "function") pesPrevia();
+      return txt;
+    }
+    if (bairro || cid) monta();
+    $("peEndD").textContent = "Buscando a rua mais próxima…";
     try {
-      var rs = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=pt-BR&lat=" + p[0].toFixed(6) + "&lon=" + p[1].toFixed(6)), j = await rs.json(), a = j.address || {};
-      var rua = [a.road || a.pedestrian || a.footway || a.track, a.house_number].filter(Boolean).join(", "), bairro = a.suburb || a.neighbourhood || a.quarter || a.hamlet || "", cid = a.city || a.town || a.village || a.municipality || "";
-      var txt = [rua, bairro, cid].filter(Boolean).join(" - ") || j.display_name || "";
-      if (txt && (!auto || !$("peEnd").value.trim())) $("peEnd").value = txt;
-      if (cid && !$("peLoc").value.trim()) $("peLoc").value = cid + (a.state_code ? "/" + a.state_code : a.state === "Rondônia" ? "/RO" : "");
-      $("peEndD").textContent = txt ? "Endereço aproximado pelo mapa (OpenStreetMap). Confira." : "Endereço não encontrado. Digite.";
-    } catch (e) { $("peEndD").textContent = "Sem internet para buscar o endereço. Digite."; }
+      var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=pt-BR&lat=" + p[0].toFixed(6) + "&lon=" + p[1].toFixed(6);
+      var rs = await fetch(url), j = await rs.json(), a = j.address || {};
+      rua = a.road || a.pedestrian || a.residential || a.footway || a.track || "";
+      if (!bairro) bairro = a.suburb || a.neighbourhood || a.quarter || "";
+      if (!cid) cid = a.city || a.town || a.village || a.municipality || "";
+      monta();
+      $("peEndD").textContent = rua ? "Rua mais próxima pelo OpenStreetMap; bairro e cidade pelo IBGE. Confira." : "Nenhuma rua com nome perto deste ponto. Bairro e cidade pelo IBGE.";
+    } catch (e) { online = false; var t = monta(); $("peEndD").textContent = t ? "Sem internet: bairro e cidade pelo IBGE. A rua precisa de internet (toque em Buscar depois)." : "Sem internet e fora dos limites gravados. Digite o endereço."; }
   }
   function abrePES(id) {
     if (!adm()) return negado("abrir o PES");
@@ -680,6 +691,8 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     $("peEq").value = normEq(r.equipe) || "sem equipe";
     $("peCo").value = i.p ? "UTM 20S " + P.utm(i.p) : (r.coord || "sem coordenada");
     if (!pe.equipes) $("peEqs").value = normEq(r.equipe);
+    if (!pe.data) $("peData").value = hojeISO();
+    if (!(+pe.qtdEquipes >= 1)) $("peQtd").value = "1";
     if (!pe.descricao) $("peDesc").value = [r.servico, acao && acao !== ACAO && acao !== ACAO_PT ? acao : (r.servico ? "" : acao)].filter(Boolean).join(": ");
     if (!pe.localidade) try { $("peLoc").value = localStorage.getItem("pes-localidade") || ""; } catch (e) { /* conveniência */ }
     $("peRefL").textContent = "";
@@ -694,6 +707,7 @@ window.__CRONOGRAMA_ESTADO__ = null; // FIM_ESTADO_CRONOGRAMA
     $("peBEnd").onclick = function () { buscaEndereco(i.p, false).then(pesPrevia); };
     pesPrevia();
   }
+  $("peQtd").addEventListener("change", function () { if (!(+$("peQtd").value >= 1)) $("peQtd").value = "1"; pesPrevia(); });
   function pesDados() { var o = { interrupcao: pesInt }; PESF.forEach(function (k) { o[PESK[k]] = $(k).value.trim(); }); if (pesInt === "NÃO") { o.clientes = "0"; o.duracao = "0"; } return o; }
   function pesSalvar() { var r = pesR; if (!r) return; r.pes = pesDados(); try { if (r.pes.localidade) localStorage.setItem("pes-localidade", r.pes.localidade); } catch (e) { /* conveniência */ } salvar(r); render(); }
   function pesTexto(r, p) {
@@ -1983,9 +1997,13 @@ function ligaMapa(m){map=m;{const p=map.createPane('nomes');p.style.zIndex=450;p
  map.attributionControl.setPrefix('Rede: Mapa da rede 2026 · Limites e bairros: IBGE');
  cv=Rede().addTo(map);const B=$('base');if(B)B.onclick=e=>e.target.dataset.b&&fundo(e.target.dataset.b);fundo(base);camsUI()}
 const pinta=()=>{if(cv)cv.pinta()};
+function dentroAneis(rs,x,y){let c=false;for(const p of rs)for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+// bairro e município (limites do IBGE gravados no app)
+function lugarDe(la,lo){const b=geo.bai.find(q=>dentroAneis(q[2],lo*1e5,la*1e5)),m=geo.mun.find(q=>dentroAneis(q[1],lo*1e4,la*1e4));return{bairro:b?b[0]:'',cidade:m?m[0]:b?b[1]:''}}
 return{abre,ligaMapa,pinta,F,O,E,FI,KN:TP.map(t=>t[0]),KC:TP.map(t=>t[1]),ll:i=>[py[i]/1e6,px[i]/1e6],cor:fi=>C[FI[fi]].cor,bounds,boundsAll,near,trechoPerto,acha,info,fechaInfo,montante,protecoes,
- vaiP,vaiC,busca,marca,ACOES,UT,classe,get tipo(){return i=>pt[i]},circuitoDe:i=>CF[PC[i]],nome:i=>nome(i)};
+ vaiP,vaiC,busca,lugarDe,marca,ACOES,UT,classe,get tipo(){return i=>pt[i]},circuitoDe:i=>CF[PC[i]],nome:i=>nome(i)};
 })();
+window.RD=RD;
 @@ENDSCRIPT@@>
 <script type="text/plain" id="principal">
 const F=RD.F,O=RD.O,E=RD.E,KN=RD.KN,KC=RD.KC;
@@ -2231,7 +2249,7 @@ function escolheUsuarios(a,b){const m=new Map();for(const u of[...((a&&a.lista)|
 const EQ_LV='CAC-LV50',EQ_DEC='CAC-DEC53';
 function nEq(e){e=String(e||'').trim();return/linha\s*viva|\blv/i.test(e)?EQ_LV:/dec|rede\s*morta|linha\s*morta/i.test(e)?EQ_DEC:e}
 /* pessoas ativas de uma equipe (para o PES) */
-function pessoasDaEquipe(e){const q=nEq(e);return lista().filter(u=>u.ativo!==false&&nEq(u.equipe)===q).map(u=>u.nome).sort((a,b)=>a.localeCompare(b,'pt'))}
+function pessoasDaEquipe(e){const q=nEq(e);return lista().filter(u=>u.ativo!==false&&u.perfil!=='admin'&&nEq(u.equipe)===q).map(u=>u.nome).sort((a,b)=>a.localeCompare(b,'pt'))}
 function lista(){try{return((cron().getChave('usuarios')||{}).lista||[]).filter(u=>!u.removido)}catch(e){return[]}}
 function gravaUsr(put,del){const m=new Map(((cron().getChave('usuarios')||{}).lista||[]).map(u=>[u.mat,u])),t=Date.now();if(del)m.set(del,{mat:del,removido:true,at:t});if(put)m.set(put.mat,{...put,at:t});cron().setChave('usuarios',{lista:[...m.values()]})}
 function aplicarAdm(){try{if(!$('#vIni').hidden)iniRender()}catch(e){}for(const f of[fC,fM])try{f.contentDocument.documentElement.classList.toggle('adm',ehAdmin())}catch(e){}
@@ -2326,7 +2344,7 @@ $('#euTroca').onclick=()=>{$('#euF').hidden=false;$('#euB').hidden=true;$('#euNv
 $('#euF').onsubmit=e=>{e.preventDefault();const E=$('#euE');if(hashSenha(EU.s,$('#euA').value)!==EU.h)return E.textContent='Senha atual incorreta.';const p=$('#euP').value;if(p.length<4)return E.textContent='A senha precisa ter pelo menos 4 caracteres.';if(p!==$('#euP2').value)return E.textContent='As duas senhas não são iguais.';
  const u={...EU,s:novoSal()};u.h=hashSenha(u.s,p);gravaUsr(u);EU=u;$('#dEu').close();msg('Senha trocada.')};
 /* ---------- nuvem: Planilha Google (Apps Script) ---------- */
-const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('43')||0;
+const NUVEM_PADRAO='https://script.google.com/macros/s/AKfycbwE-A6nQfes1I9M0olCyLJT4nPlUzPWhCt8UQm9_cFUacPub7affP4MQ7IMJqrAlNPV0g/exec',VERSAO_APP=parseInt('44')||0;
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 let TK=null;const NV={estado:'',quando:0,rodando:false,prox:null,baixando:false,novo:null};
 /* cada planilha tem seus próprios controles: trocar de planilha reenvia tudo */
@@ -2468,6 +2486,7 @@ function linhaEditada(r){mapa().linhaEditada(r)}
 function linhaExcluida(id){return mapa().linhaExcluida(id)}
 function servicosVoltam(L){mapa().servicosVoltam(L)}
 function fotosServico(id){return mapa().servicoDe(id)?.fo.map(f=>f.url)}
+function lugarDe(p){try{return mapa().RD.lugarDe(p[0],p[1])}catch(e){return null}}
 function montantePES(id){try{return mapa().montantePES(id)}catch(e){return null}}
 function statusServico(id){return mapa().servicoDe(id)?.st}
 function linhaMudou(id,feito){mapa().linhaMudou(id,feito)}
